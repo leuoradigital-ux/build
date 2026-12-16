@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build - Template Gallery</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    
+    /* Smooth hover effects for template cards */
+    .template-card:hover .overlay { opacity: 1; }
+    .template-card:hover img { transform: scale(1.05); }
+    
+    /* Fade in animation for the grid */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+        animation: fadeIn 0.4s ease-out forwards;
+    }
+</style>
+</head>
+<body class="min-h-screen text-gray-800 flex flex-col">
+
+    <!-- Top Navigation -->
+    <nav class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm">
+        <div class="flex items-center gap-4">
+            <!-- BACK BUTTON -->
+            <a href="index.html" class="w-10 h-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:text-indigo-600 transition-colors" title="Back to Dashboard">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xl">B</div>
+                <h1 class="text-xl font-bold tracking-tight hidden sm:block">Build.</h1>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <span id="userName" class="text-sm font-medium text-gray-500 hidden sm:block">Loading...</span>
+            <div class="h-6 w-px bg-gray-200 hidden sm:block"></div>
+            <button onclick="logout()" class="text-sm text-red-500 font-medium hover:text-red-700 transition-colors flex items-center gap-1">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl mx-auto w-full px-6 py-10">
+        
+        <!-- Header & Search -->
+        <div class="mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+            <div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Template Gallery</h2>
+                <p class="text-gray-500 max-w-xl">Choose a professionally designed template to start building your website. You can customize everything later.</p>
+            </div>
+            
+            <div class="relative w-full md:w-72">
+                <i class="fa-solid fa-search absolute left-4 top-3.5 text-gray-400"></i>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    onkeyup="filterTemplates()" 
+                    placeholder="Search templates..." 
+                    class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all bg-white shadow-sm"
+                >
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-32 text-center">
+            <div class="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
+                <i class="fa-solid fa-spinner fa-spin text-3xl text-indigo-600"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-1">Loading Templates</h3>
+            <p class="text-gray-500 text-sm">Fetching designs from the database...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-24 bg-white rounded-3xl border border-dashed border-gray-300 text-center">
+            <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300 text-3xl">
+                <i class="fa-regular fa-folder-open"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">No templates found</h3>
+            <p class="text-gray-500 text-sm max-w-sm mx-auto">We couldn't find any templates matching your search, or the database is empty.</p>
+            <button onclick="location.reload()" class="mt-6 text-indigo-600 font-semibold hover:underline">Refresh Gallery</button>
+        </div>
+
+        <!-- Templates Grid -->
+        <div id="templatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 hidden">
+            <!-- Template cards will be injected here by JavaScript -->
+        </div>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. SUPABASE CONFIGURATION
+        // ==========================================
+        const SUPABASE_URL = 'https://bogscqyixjlvlckdmhib.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aq3T09g8PmWX0d4RrVkx8A_LgqqmxNk';
+        
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let allTemplates = []; // Global variable to store fetched templates for searching
+
+        // ==========================================
+        // 2. CHECK USER SESSION
+        // ==========================================
+        async function checkUser() {
+            const { data: { session }, error } = await supabaseClient.auth.getSession();
+            
+            if (error || !session) {
+                // Not logged in, redirect to login
+                window.location.href = 'auth.html';
+                return;
+            }
+
+            // Display user's surname in the navbar
+            const user = session.user;
+            const name = user.user_metadata?.surname || user.email || 'User';
+            document.getElementById('userName').textContent = `Welcome, ${name}`;
+
+            // Fetch templates after confirming user is logged in
+            fetchTemplates();
+        }
+
+        // ==========================================
+        // 3. FETCH TEMPLATES FROM SUPABASE
+        // ==========================================
+        async function fetchTemplates() {
+            const { data: templates, error } = await supabaseClient
+                .from('templates')
+                .select('*');
+
+            // Hide loading state
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('flex');
+
+            if (error) {
+                console.error("Error fetching templates:", error);
+                document.getElementById('emptyState').classList.remove('hidden');
+                document.getElementById('emptyState').classList.add('flex');
+                return;
+            }
+
+            if (!templates || templates.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                document.getElementById('emptyState').classList.add('flex');
+                return;
+            }
+
+            // Save to global variable and render
+            allTemplates = templates;
+            renderTemplates(allTemplates);
+        }
+
+        // ==========================================
+        // 4. RENDER TEMPLATES TO HTML
+        // ==========================================
+        function renderTemplates(templates) {
+            const grid = document.getElementById('templatesGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (templates.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+            grid.classList.remove('hidden');
+            grid.classList.add('animate-fade-in');
+
+            grid.innerHTML = templates.map(t => `
+                <div class="template-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl border border-gray-100 group relative transition-all duration-300 flex flex-col">
+                    
+                    <!-- Image Container -->
+                    <div class="relative h-64 overflow-hidden bg-gray-100 shrink-0">
+                        <img 
+                            src="${t.thumbnail_url || 'https://placehold.co/600x400?text=No+Preview'}" 
+                            alt="${t.name}" 
+                            class="w-full h-full object-cover transition-transform duration-700"
+                            onerror="this.src='https://placehold.co/600x400?text=Image+Not+Found'"
+                        >
+                        
+                        <!-- Hover Overlay -->
+                        <div class="overlay absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300 flex items-center justify-center backdrop-blur-sm">
+                            <button 
+                                onclick="startBuilding('${t.id}')" 
+                                class="bg-white text-gray-900 px-8 py-3 rounded-full font-bold shadow-xl transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 hover:bg-indigo-50 flex items-center gap-2"
+                            >
+                                <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Use Template
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Details -->
+                    <div class="p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded uppercase tracking-widest">${t.category}</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900">${t.name}</h3>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t border-gray-50 flex justify-between items-center">
+                            <span class="text-sm text-gray-500 font-medium">Ready to customize</span>
+                            <div class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 5. SEARCH FUNCTION
+        // ==========================================
+        function filterTemplates() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            
+            const filtered = allTemplates.filter(t => 
+                t.name.toLowerCase().includes(query) || 
+                t.category.toLowerCase().includes(query)
+            );
+            
+            renderTemplates(filtered);
+        }
+
+        // ==========================================
+        // 6. START BUILDING (Redirect to Editor)
+        // ==========================================
+        function startBuilding(templateId) {
+    if (!templateId || templateId === 'undefined') {
+        alert("Error: Template ID is missing. Please refresh the page and try again.");
+        return;
+    }
+    window.location.href = `editor.html?template_id=${templateId}`;
+}
+
+        // ==========================================
+        // 7. LOGOUT
+        // ==========================================
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'auth.html';
+        }
+
+        // Initialize the page
+        checkUser();
+    </script>
+</body>
+</html>
