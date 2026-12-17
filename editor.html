@@ -20,6 +20,7 @@ button{cursor:pointer}
 .actions{display:flex;gap:7px;align-items:center}
 .btn{border:0;padding:11px 14px;border-radius:8px;font-size:12px;font-weight:800}
 .primary{background:var(--blue);color:white}.light{background:#eef1f6;color:#263348}.outline{background:white;border:1px solid var(--line)}
+.btn[disabled]{opacity:.55;pointer-events:none}
 .editable{position:relative;cursor:pointer}
 .editable:hover{outline:2px dashed #f59e0b;outline-offset:-3px}
 .editable:hover:after{content:"✎ EDIT";position:absolute;top:7px;right:7px;background:#172033;color:white;padding:6px 9px;border-radius:5px;font-size:10px;z-index:4}
@@ -72,6 +73,20 @@ body.preview-mode .editable:hover:after{display:none}
 .field label .info-btn{float:right}
 .empty{padding:35px;text-align:center;color:#718096}
 #customerLinks:empty{display:none}
+
+/* ================= PUBLISH PROGRESS MODAL ================= */
+.publish-overlay{position:fixed;inset:0;background:#101828d9;backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.publish-overlay.show{display:flex}
+.publish-box{background:#fff;border-radius:18px;width:min(420px,100%);padding:28px 24px;text-align:center;box-shadow:0 20px 60px #0004}
+.publish-box h3{margin:0 0 6px;font-size:18px;color:#172033}
+.publish-box p{margin:0;color:#5b6b82;font-size:13px;line-height:1.6;min-height:20px}
+.publish-bar{height:14px;border-radius:99px;background:#e8edf5;overflow:hidden;margin:18px 0 10px}
+.publish-bar-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#1769e8,#22c55e);transition:width .35s ease}
+.publish-pct{font-size:13px;font-weight:900;color:#1769e8}
+.publish-spinner{width:48px;height:48px;border-radius:50%;border:4px solid #e8edf5;border-top-color:#1769e8;animation:publishSpin .8s linear infinite;margin:0 auto 14px}
+@keyframes publishSpin{to{transform:rotate(360deg)}}
+.publish-box.done .publish-spinner{display:none}
+.publish-box.done .publish-pct{color:#16a34a}
 
 /* ================= STORE ROOT ================= */
 .store{background:var(--bg);color:var(--ink);min-height:100vh;overflow:hidden;max-width:1250px;margin:22px auto;box-shadow:0 10px 35px #17203312;position:relative}
@@ -262,7 +277,7 @@ body.preview-mode .store{max-width:100%;margin:0 auto;box-shadow:none}
  <div class="actions">
   <button class="btn light" onclick="openSettings()">⚙ Settings</button>
   <button class="btn outline" onclick="togglePreview()">👁 Live preview</button>
-  <button class="btn primary" onclick="publish()">Publish ↗</button>
+  <button class="btn primary" id="publishBtn" onclick="publish()">Publish ↗</button>
  </div>
 </div>
 
@@ -283,6 +298,17 @@ body.preview-mode .store{max-width:100%;margin:0 auto;box-shadow:none}
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="publish-overlay" id="publishOverlay">
+  <div class="publish-box" id="publishBox">
+    <div class="publish-spinner"></div>
+    <h3 id="publishTitle">Publishing your website...</h3>
+    <p id="publishStep">Preparing...</p>
+    <div class="publish-bar"><div class="publish-bar-fill" id="publishBarFill"></div></div>
+    <div class="publish-pct" id="publishPct">0%</div>
+  </div>
+</div>
+
 <script>
 // ============================================================
 // 1. SUPABASE + CLOUDFLARE R2 INITIALIZATION
@@ -348,7 +374,6 @@ function money(v) { return data.settings.currency + Number(v||0).toLocaleString(
 // TEMPLATE PRICING
 // First 150 templates (n <= 150) = ₦15,000
 // Remaining 150 templates (n > 150) = ₦20,000
-// Change PRICE_SPLIT_N if your split differs.
 // ============================================================
 const PRICE_SPLIT_N = 150;
 const TEMPLATE_PRICE_LOW = 15000;
@@ -1515,82 +1540,127 @@ function togglePreview() {
   else { home(); render(); notify('You are back in editing mode.'); }
 }
 
+// ============================================================
+// PUBLISH PROGRESS MODAL HELPERS
+// ============================================================
+function setPublishBtnDisabled(disabled) {
+  const btn = document.getElementById('publishBtn');
+  if (btn) btn.disabled = disabled;
+}
+function showPublishModal(title) {
+  document.getElementById('publishTitle').textContent = title || 'Publishing your website...';
+  document.getElementById('publishStep').textContent = 'Preparing...';
+  document.getElementById('publishBarFill').style.width = '0%';
+  document.getElementById('publishPct').textContent = '0%';
+  document.getElementById('publishBox').classList.remove('done');
+  document.getElementById('publishOverlay').classList.add('show');
+}
+function setPublishProgress(pct, step) {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  document.getElementById('publishBarFill').style.width = p + '%';
+  document.getElementById('publishPct').textContent = p + '%';
+  if (step) document.getElementById('publishStep').textContent = step;
+}
+function finishPublishModal(title, step) {
+  document.getElementById('publishBox').classList.add('done');
+  document.getElementById('publishTitle').textContent = title || '✅ Published!';
+  setPublishProgress(100, step || 'Redirecting to dashboard...');
+}
+function hidePublishModal() {
+  document.getElementById('publishOverlay').classList.remove('show');
+}
+
 async function publish() {
   if (isUploading) { alert('Please wait for images to finish uploading.'); return; }
 
-  // 1. Ask for the subdomain
   let slug = prompt('Choose your store subdomain:', data.name.toLowerCase().replace(/\s+/g, '-'));
   if (!slug) return;
   slug = slug.toLowerCase().trim().replace(/[^a-z0-9-]/g, '');
   if (!slug) { notify('Use letters, numbers and hyphens only.'); return; }
 
-  // 2. Save or update the website record (as DRAFT first)
-  if (!currentWebsiteId) {
-    const res = await supabaseClient.from('websites').insert({
-      user_id: currentUser.id,
-      site_name: data.name,
-      subdomain: slug,
-      site_data: data,
-      is_published: false
-    }).select();
+  setPublishBtnDisabled(true);
+  showPublishModal('Publishing your website...');
+  setPublishProgress(8, 'Saving your website as a draft...');
 
-    if (res.error) {
-      if (res.error.code === '23505') { alert('That subdomain is already taken. Try another.'); return; }
-      alert('Error saving: ' + res.error.message); return;
+  try {
+    if (!currentWebsiteId) {
+      const res = await supabaseClient.from('websites').insert({
+        user_id: currentUser.id,
+        site_name: data.name,
+        subdomain: slug,
+        site_data: data,
+        is_published: false
+      }).select();
+
+      if (res.error) {
+        if (res.error.code === '23505') throw new Error('That subdomain is already taken. Try another.');
+        throw new Error(res.error.message);
+      }
+      currentWebsiteId = res.data[0].id;
+    } else {
+      const res = await supabaseClient.from('websites').update({
+        site_name: data.name,
+        subdomain: slug,
+        site_data: data
+      }).eq('id', currentWebsiteId);
+
+      if (res.error) {
+        if (res.error.code === '23505') throw new Error('That subdomain is already taken. Try another.');
+        throw new Error(res.error.message);
+      }
     }
-    currentWebsiteId = res.data[0].id;
-  } else {
-    const res = await supabaseClient.from('websites').update({
-      site_name: data.name,
-      subdomain: slug,
-      site_data: data
-    }).eq('id', currentWebsiteId);
 
-    if (res.error) {
-      if (res.error.code === '23505') { alert('That subdomain is already taken. Try another.'); return; }
-      alert('Error saving: ' + res.error.message); return;
+    setPublishProgress(30, 'Checking your account...');
+
+    const { data: profile } = await supabaseClient
+      .from('profiles').select('is_admin').eq('id', currentUser.id).maybeSingle();
+
+    if (profile?.is_admin) {
+      setPublishProgress(70, 'Publishing (admin bypass)...');
+      await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
+      setPublishProgress(100, 'Website is live!');
+      finishPublishModal('✅ Published (Admin bypass)', 'Taking you to your dashboard...');
+      setTimeout(() => window.location.href = 'index.html', 1200);
+      return;
     }
+
+    setPublishProgress(45, 'Checking payment history...');
+
+    const { data: paidRows } = await supabaseClient
+      .from('payments').select('id').eq('website_id', currentWebsiteId).eq('status', 'success').limit(1);
+
+    if (paidRows && paidRows.length) {
+      setPublishProgress(70, 'Payment already on file. Publishing...');
+      await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
+      setPublishProgress(100, 'Website is live!');
+      finishPublishModal('✅ Published', 'Taking you to your dashboard...');
+      setTimeout(() => window.location.href = 'index.html', 1200);
+      return;
+    }
+
+    setPublishProgress(60, 'Opening Paystack checkout...');
+    openPaystack(currentWebsiteId);
+
+  } catch (err) {
+    hidePublishModal();
+    setPublishBtnDisabled(false);
+    alert(err.message || 'Something went wrong.');
   }
-
-  // 3. Admin bypass
-  const { data: profile } = await supabaseClient
-    .from('profiles').select('is_admin').eq('id', currentUser.id).maybeSingle();
-
-  if (profile?.is_admin) {
-    await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
-    notify('✅ Published (Admin bypass).');
-    setTimeout(() => window.location.href = 'index.html', 1200);
-    return;
-  }
-
-  // 4. Already paid for this website?
-  const { data: paidRows } = await supabaseClient
-    .from('payments').select('id').eq('website_id', currentWebsiteId).eq('status', 'success').limit(1);
-
-  if (paidRows && paidRows.length) {
-    await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
-    notify('✅ Published. Payment already on file.');
-    setTimeout(() => window.location.href = 'index.html', 1200);
-    return;
-  }
-
-  // 5. Not paid → open Paystack
-  openPaystack(currentWebsiteId);
 }
 
 function openPaystack(websiteId) {
   const PAYSTACK_PUBLIC_KEY = 'pk_live_907d880d385cdfad3442ca9fd3686a8fea0bf38e'; // ⚠️ REPLACE WITH YOUR REAL PAYSTACK PUBLIC KEY
 
   if (typeof PaystackPop === 'undefined') {
-    alert('Payment library failed to load. Check your internet connection and refresh.');
+    hidePublishModal();
+    setPublishBtnDisabled(false);
+    alert('Payment library failed to load. Check your internet and refresh.');
     return;
   }
 
   const priceNaira = templatePriceNaira();
   const amountKobo = priceNaira * 100;
   const reference = 'build_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-
-  notify('This template costs ₦' + priceNaira.toLocaleString('en-NG') + '. Opening Paystack...');
 
   const handler = PaystackPop.setup({
     key: PAYSTACK_PUBLIC_KEY,
@@ -1610,25 +1680,31 @@ function openPaystack(websiteId) {
       ]
     },
     callback: function(response) {
-      notify('Payment received! Confirming...');
+      setPublishProgress(65, 'Payment received. Confirming with Paystack...');
       let attempts = 0;
       const poll = setInterval(async () => {
         attempts++;
+        const pct = Math.min(95, 65 + attempts * 2);
+        setPublishProgress(pct, `Confirming payment... (attempt ${attempts})`);
+
         const { data: site } = await supabaseClient
           .from('websites').select('is_published').eq('id', websiteId).maybeSingle();
 
         if (site?.is_published) {
           clearInterval(poll);
-          notify('✅ Payment confirmed. Website is now live!');
+          setPublishProgress(100, 'Payment confirmed. Website is live!');
+          finishPublishModal('✅ Payment confirmed', 'Taking you to your dashboard...');
           setTimeout(() => window.location.href = 'index.html', 1500);
         } else if (attempts > 15) {
           clearInterval(poll);
-          notify('Payment received — site will be live shortly. Check dashboard in a moment.');
+          finishPublishModal('Payment received', 'Site will be live shortly. Redirecting...');
           setTimeout(() => window.location.href = 'index.html', 1500);
         }
       }, 2000);
     },
     onClose: function() {
+      hidePublishModal();
+      setPublishBtnDisabled(false);
       notify('Payment cancelled. Site saved as draft — click Publish to try again.');
     }
   });
