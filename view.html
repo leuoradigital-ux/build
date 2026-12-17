@@ -27,6 +27,9 @@
 .toast.show{display:block}
 .store{background:var(--bg);color:var(--ink);min-height:100vh;max-width:1250px;margin:22px auto;box-shadow:0 10px 35px #17203312;position:relative;overflow:hidden}
 .store a{color:inherit;text-decoration:none}
+.store .footer a.footer-link{display:inline-block;margin:6px 16px 6px 0;text-decoration:underline;cursor:pointer;font-size:11px}
+.footer-social{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.footer-social a{color:inherit;text-decoration:underline;font-size:11px;opacity:.8}
 
 /* BATCH 1 */
 .batch1{font-family:'DM Sans',sans-serif}
@@ -48,6 +51,18 @@
 .batch1 .product-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .batch1 .shop-heading{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap}
 .batch1 .shop-heading a{font-size:10px;font-weight:800;letter-spacing:1px;border-bottom:1px solid var(--ink);padding-bottom:5px}
+.batch1 .muted{font-size:12px;line-height:1.9;opacity:.65;max-width:560px}
+.batch1 .story{display:grid;grid-template-columns:1fr 1fr;align-items:center;background:color-mix(in srgb,var(--accent) 13%,var(--bg))}
+.batch1 .story img{height:410px;width:100%}
+.batch1 .story-copy{padding:8%}
+.batch1 .story-copy h2{font:400 clamp(30px,4vw,52px)/1.1 'Playfair Display'}
+.batch1 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.batch1 .tile{position:relative;min-height:250px;overflow:hidden}
+.batch1 .tile img{position:absolute;inset:0}
+.batch1 .tile span{position:absolute;left:18px;bottom:18px;color:#fff;font:24px 'Playfair Display';text-shadow:0 1px 8px #0008}
+.batch1 .promo{margin:0 6% 65px;padding:35px 5%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.batch1 .promo h2{font:400 clamp(25px,4vw,42px) 'Playfair Display';margin:0}
+.batch1 .promo a{background:#fff;color:#222;padding:13px 18px;font-size:10px;font-weight:800;white-space:nowrap}
 .batch1 .footer{padding:45px 6%;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap}
 .batch1 .footer p{font-size:11px;line-height:2;opacity:.65}.batch1 .footer strong{font:25px 'Playfair Display'}
 .l-split .hero{display:grid;grid-template-columns:44% 56%;min-height:590px;padding:45px 5%;align-items:center}.l-split .copy{padding:35px}.l-split .visual{height:510px}
@@ -70,6 +85,15 @@
 .l-diagonal .hero{display:grid;grid-template-columns:1fr 1fr;min-height:580px;align-items:center;padding:45px 6%;background:linear-gradient(125deg,var(--bg) 0 55%,color-mix(in srgb,var(--accent) 30%,var(--bg)) 55%)}.l-diagonal .copy{padding:20px}.l-diagonal .visual{height:470px;transform:rotate(2deg)}
 .l-minimal .hero{padding:110px 12% 80px;display:grid;grid-template-columns:1fr 1fr;align-items:end}.l-minimal .copy{padding:20px 30px 20px 0}.l-minimal .visual{height:360px}
 .l-immersive .hero{height:720px;display:flex;align-items:end;color:#fff}.l-immersive .visual{position:absolute;inset:0}.l-immersive .visual:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#000b,transparent 75%)}.l-immersive .copy{position:relative;padding:70px 8%;z-index:1}.l-immersive .eyebrow{color:#fff}.l-immersive .cta{background:#fff;color:#222}
+/* Batch 1 shop-v variants */
+.shop-v0 .product{padding:0;background:transparent}.shop-v0 .product img{height:290px}
+.shop-v1{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}.shop-v1 .product{padding:0;background:transparent}.shop-v1 .product img{height:310px}
+.shop-v2 .products{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.shop-v2 .product{display:grid;grid-template-columns:42% 1fr;column-gap:14px;align-items:center;padding:12px;background:color-mix(in srgb,var(--ink) 5%,var(--bg))}.shop-v2 .product img{grid-row:span 3;height:150px}.shop-v2 .product h3{align-self:end}
+.shop-v3{background:var(--ink);color:var(--bg)}.shop-v3 .product{background:color-mix(in srgb,var(--bg) 9%,var(--ink))}.shop-v3 .product img{height:270px}
+.shop-v4 .products{grid-template-columns:1.35fr 1fr 1fr 1fr;gap:13px}.shop-v4 .product:first-child img{height:360px}.shop-v4 .product img{height:245px}.shop-v4 .product{padding:0;background:transparent}
+.shop-v5 .products{display:flex;overflow-x:auto;gap:16px;padding:3px 2px 18px}.shop-v5 .product{flex:0 0 245px}.shop-v5 .product img{height:285px}
+.shop-v6 .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 18px}.shop-v6 .product{padding:0;background:transparent}.shop-v6 .product img{height:360px}.shop-v6 .product:nth-child(even){margin-top:38px}
+.shop-v7 .products{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.shop-v7 .product{padding:7px;background:color-mix(in srgb,var(--accent) 18%,var(--bg))}.shop-v7 .product img{height:220px}
 
 /* BATCH 2 */
 .batch2{font-family:'DM Sans',sans-serif}
@@ -158,8 +182,12 @@
  .l-overlap .copy{position:relative;left:0;top:0;width:100%}
  .arch3 .shop,.arch8 .shop,.layout3 .products,.layout8 .products{display:block}
  .arch8 .mast,.layout8 .mast{display:block}
+ .batch1 .story,.batch3 .footer,.batch2 .footer{grid-template-columns:1fr}
+ .batch1 .story img{height:280px}
+ .batch1 .story-copy{padding:35px}
  .batch3 .footer,.batch2 .footer{grid-template-columns:1fr}
  .l-banner .hero{display:block}.l-banner .copy,.l-banner .visual{width:100%}.l-banner .visual{height:260px}
+ .batch1 .promo,.batch3 .promo{padding:25px 6%;flex-wrap:wrap}
  .batch1 .footer{flex-direction:column}
  .page-products{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cart-row{flex-wrap:wrap}.cart-row>div{min-width:120px}
@@ -221,7 +249,10 @@ async function loadPublicSite() {
   data.pages = data.pages || {};
   data.nav = data.nav || [];
   data.sections = data.sections || [];
-  data.footer = data.footer || { bg:'#111', color:'#fff', about:'' };
+  data.banner = data.banner || {};
+  data.promo = data.promo || {};
+  data.footer = data.footer || { bg:'#111', color:'#fff', about:'', social:{} };
+  data.footer.social = data.footer.social || {};
   data.header = data.header || { bg:'#111', color:'#fff' };
   data.hero = data.hero || { title:'', text:'', button:'' };
   data.button = data.button || { text:'BUY NOW', bg:'#111', color:'#fff', shape:'7px' };
@@ -249,6 +280,55 @@ function render() {
   else { store.classList.add('batch1', 'l-split'); renderBatch1('l-split'); }
 
   updateCartCount();
+}
+
+// ============ BANNER / PROMO HELPERS ============
+function bannerValues() {
+  const b = data.banner || {};
+  const cat = (data.category || 'SHOP').toUpperCase();
+  return {
+    enabled: b.enabled !== false,
+    left: typeof b.left === 'string' ? b.left : 'FREE DELIVERY ON SELECT ORDERS',
+    right: (typeof b.right === 'string' && b.right.trim()) ? b.right : (cat + ' / CURATED GOODS'),
+    bg: b.bg || data.ink || '#111c31',
+    color: b.color || data.bg || '#ffffff'
+  };
+}
+function promoDefaults() {
+  const layout = (data.layout || '').toLowerCase();
+  if (layout.startsWith('arch')) {
+    return { bg: data.accent || '#9c8060', color: data.bg || '#ffffff', title: 'Find your next everyday favourite.', link: 'SHOP THE FULL EDIT ↗' };
+  }
+  if (layout.startsWith('layout')) {
+    return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Good finds. Ready when you are.', link: 'SHOP EVERYTHING ↗' };
+  }
+  return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Find your next favourite.', link: 'EXPLORE PRODUCTS →' };
+}
+function promoValues() {
+  const p = data.promo || {};
+  const def = promoDefaults();
+  return {
+    enabled: p.enabled !== false,
+    title: (p.title || '').trim() || def.title,
+    link: (p.link || '').trim() || def.link,
+    bg: p.bg || def.bg,
+    color: p.color || def.color
+  };
+}
+function socialLinksHTML() {
+  const social = data.footer.social || {};
+  const entries = Object.entries(social).filter(([, v]) => v && String(v).trim());
+  if (!entries.length) return '';
+  return `<div class="footer-social">${entries.map(([k, v]) => {
+    let href = String(v).trim();
+    if (k === 'WhatsApp') {
+      const digits = href.replace(/\D/g, '');
+      href = digits ? 'https://wa.me/' + digits : href;
+    } else if (!/^https?:\/\//i.test(href)) {
+      href = 'https://' + href;
+    }
+    return `<a href="${safe(href)}" target="_blank" rel="noopener">${safe(k)}</a>`;
+  }).join('')}</div>`;
 }
 
 // ============ CART ============
@@ -367,7 +447,7 @@ function openCustomerPage(name) {
 }
 function renderFooterLinksHTML() {
   return Object.entries(data.pages || {}).filter(([, v]) => v.enabled)
-    .map(([k]) => `<a onclick="openCustomerPage('${safe(k)}')" style="display:block;margin:8px 0;text-decoration:none;cursor:pointer">${safe(k)}</a>`).join('');
+    .map(([k]) => `<a class="footer-link" onclick="openCustomerPage('${safe(k)}')">${safe(k)}</a>`).join('');
 }
 
 function productHTML(p, sid) {
@@ -386,6 +466,8 @@ function renderBatch1(layoutClass) {
   const isFull = layoutClass === 'l-full' || layoutClass === 'l-immersive';
   const isCollage = layoutClass === 'l-collage';
   const prodSections = d.sections.filter(s => !s.hide);
+  const variant = ((d.n || 1) - 1) % 8;
+  const variantFor = i => [variant, (variant+3)%8, (variant+5)%8][i] || variant;
 
   function pHTML(p, sid) {
     return `<article class="product" onclick="event.stopPropagation()">
@@ -400,11 +482,12 @@ function renderBatch1(layoutClass) {
     const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
     const products = s.products.slice(0, count);
     const eyebrows = ['SHOP THE COLLECTION','JUST ARRIVED','THE DAILY EDIT'];
-    return `<section class="section" id="${safe(s.id)}" style="background:${s.bg || d.bg}">
+    return `<section class="section shop-section shop-v${variantFor(idx)}" id="${safe(s.id)}" style="background:${s.bg || d.bg}">
       <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}">SHOP ALL →</a></div>
       <div class="products" style="grid-template-columns:repeat(${s.columns||4},minmax(0,1fr))">${products.map(p => pHTML(p, s.id)).join('')}</div>
     </section>`;
   }
+
   const heroVisual = isCollage ? `<div class="visual"><img src="${heroImg}"><img src="${heroImg}"><img src="${heroImg}"></div>` : `<div class="visual"><img src="${heroImg}"></div>`;
   const header = `<header class="head" style="background:${d.header.bg};color:${d.header.color}">
     <div class="logo">${safe(d.name)}</div>
@@ -421,13 +504,45 @@ function renderBatch1(layoutClass) {
     </div>
     ${isFull ? '' : heroVisual}
   </section>`;
+
+  const catImgs = (d.sections[0]?.products.slice(0,3).map(p=>p.img)) || [heroImg, heroImg, heroImg];
+  const categories = `<section class="section" style="background:${d.bg}">
+    <span class="eyebrow" style="color:${d.accent}">EXPLORE THE STORE</span>
+    <h2 style="font-family:'Playfair Display',serif;color:${d.ink}">Shop by category.</h2>
+    <div class="tiles">
+      <div class="tile"><img src="${catImgs[0]||heroImg}"><span>New arrivals</span></div>
+      <div class="tile"><img src="${catImgs[1]||heroImg}"><span>Best sellers</span></div>
+      <div class="tile"><img src="${catImgs[2]||heroImg}"><span>Everyday essentials</span></div>
+    </div>
+  </section>`;
+
+  const storyImg = (d.sections[1]?.products[0]?.img) || heroImg;
+  const story = `<section class="section story" style="background:${d.bg}">
+    <img src="${storyImg}">
+    <div class="story-copy">
+      <span class="eyebrow" style="color:${d.accent}">${safe(d.name)}</span>
+      <h2 style="color:${d.ink}">Discover the pieces that fit your everyday.</h2>
+      <p class="muted" style="color:${d.ink}">${safe(d.hero.text||'')}</p>
+      <a class="cta" href="#${prodSections[0]?.id || ''}" style="background:${d.ink};color:${d.bg}">SHOP NOW</a>
+    </div>
+  </section>`;
+
+  const pv = promoValues();
+  const promo = pv.enabled ? `<section class="promo" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2>
+    <a href="#${prodSections[0]?.id || ''}" style="background:${d.bg};color:${d.ink}">${safe(pv.link)}</a>
+  </section>` : '';
+
   const footer = `<footer class="footer" style="background:${d.footer.bg};color:${d.footer.color}">
-    <div><strong>${safe(d.name)}</strong><p>${safe(d.category||'')} · Shop the latest collection.</p></div>
-    <div><b>SHOP</b><p>New arrivals<br>Best sellers<br>All products</p></div>
-    <div><b>HELP</b><p>Contact<br>Shipping<br>Returns</p></div>
-    <div style="margin-top:20px;width:100%">${renderFooterLinksHTML()}</div>
+    <div>
+      <strong>${safe(d.name)}</strong>
+      <p>${safe(d.footer.about || '')}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start">${renderFooterLinksHTML()}</div>
   </footer>`;
-  $('store').innerHTML = header + hero + secHTML(prodSections[0], 0) + secHTML(prodSections[1], 1) + secHTML(prodSections[2], 2) + footer;
+
+  $('store').innerHTML = header + hero + secHTML(prodSections[0], 0) + secHTML(prodSections[1], 1) + categories + story + promo + secHTML(prodSections[2], 2) + footer;
 }
 
 // ============ BATCH 2 ============
@@ -448,25 +563,36 @@ function renderBatch2(layoutClass) {
     const products = s.products.slice(0, count);
     const eyebrows = ['SHOP THE BEST','LATEST DROP','THE EVERYDAY EDIT'];
     return `<section class="shop shop-${idx}" id="${safe(s.id)}">
-      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name)}</h2></div><a href="#shop-${idx}">VIEW ALL ↗</a></div>
+      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}">VIEW ALL ↗</a></div>
       <div class="cards">${products.map(p => pHTML(p, s.id, idx)).join('')}</div>
     </section>`;
   }
-  const header = `<div class="utility"><span>COMPLIMENTARY DELIVERY ON SELECT ORDERS</span><span>NEW SEASON / ${safe((d.category||'').toUpperCase())}</span></div>
-  <header class="head" style="background:${d.header.bg};color:${d.header.color}">
+
+  const bv = bannerValues();
+  const banner = bv.enabled ? `<div class="utility" style="background:${bv.bg};color:${bv.color}"><span>${safe(bv.left)}</span><span>${safe(bv.right)}</span></div>` : '';
+
+  const header = `<header class="head" style="background:${d.header.bg};color:${d.header.color}">
     <div class="logo">${safe(d.name)}</div>
     <nav class="nav">${d.nav.map(n => `<a onclick="navigate('${n.id}')">${safe(n.name)}</a>`).join('')}</nav>
     <div class="tools" onclick="openCart(event)">BAG (<span class="cart-count">0</span>)</div>
   </header>`;
   const mast = `<section class="mast"><div><span class="eyebrow">${safe(d.category||'')} / ${safe(d.style||'')} GOODS</span><h1>${safe(d.hero.title||'')}</h1></div><p>${safe(d.hero.text||'')}</p></section>`;
-  const feature = `<section class="feature"><h2>Find your next everyday favourite.</h2><a href="#shop-0">SHOP THE FULL EDIT ↗</a></section>`;
+
+  const pv = promoValues();
+  const feature = pv.enabled ? `<section class="feature" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2><a href="#${prodSections[0]?.id || ''}">${safe(pv.link)}</a>
+  </section>` : '';
+
   const footer = `<footer class="footer" style="background:${d.footer.bg};color:${d.footer.color}">
-    <div><b>${safe(d.name)}</b><p>${safe(d.hero.text||'')}<br>${safe(d.category||'')} / Concept store</p></div>
-    <div><b>SHOP</b><p>New arrivals<br>Best sellers<br>All products</p></div>
-    <div><b>SUPPORT</b><p>Delivery information<br>Returns<br>Contact</p></div>
-    <div style="margin-top:20px;width:100%">${renderFooterLinksHTML()}</div>
+    <div>
+      <b>${safe(d.name)}</b>
+      <p>${safe(d.footer.about || '')}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start">${renderFooterLinksHTML()}</div>
   </footer>`;
-  $('store').innerHTML = header + mast + secHTML(prodSections[0], 0) + secHTML(prodSections[1], 1) + feature + secHTML(prodSections[2], 2) + footer;
+
+  $('store').innerHTML = banner + header + mast + secHTML(prodSections[0], 0) + secHTML(prodSections[1], 1) + feature + secHTML(prodSections[2], 2) + footer;
 }
 
 // ============ BATCH 3 ============
@@ -491,20 +617,29 @@ function renderBatch3(layoutClass) {
       <div class="grid">${products.map(p => pHTML(p, s.id, idx)).join('')}</div>
     </section>`;
   }
-  const ticker = `<div class="ticker"><span>FREE DELIVERY ON SELECT ORDERS</span><span>${safe((d.category||'').toUpperCase())} / CURATED GOODS</span></div>`;
+
+  const bv = bannerValues();
+  const ticker = bv.enabled ? `<div class="ticker" style="background:${bv.bg};color:${bv.color}"><span>${safe(bv.left)}</span><span>${safe(bv.right)}</span></div>` : '';
+
   const header = `<header class="masthead" style="background:${d.header.bg};color:${d.header.color}">
     <div class="brand">${safe(d.name)}</div>
     <nav class="nav">${d.nav.map(n => `<a onclick="navigate('${n.id}')">${safe(n.name)}</a>`).join('')}</nav>
     <div class="bag" onclick="openCart(event)">BAG <span class="cart-count">0</span></div>
   </header>`;
   const intro = `<section class="intro"><div><span class="kicker">${safe(d.style||'')} / ${safe(d.category||'')}</span><h1>${safe(d.hero.title||'')}</h1></div><p>${safe(d.hero.text||'')}</p></section>`;
-  const promo = `<section class="promo"><h2>Good finds. Ready when you are.</h2><a href="#${prodSections[0]?.id||''}">SHOP EVERYTHING ↗</a></section>`;
-  const footer = `<footer class="footer" style="background:${d.footer.bg};color:${d.footer.color}">
-    <div><b>${safe(d.name)}</b><p>${safe(d.hero.text||'')}<br>Independent store concept / Batch 03</p></div>
-    <div><b>EXPLORE</b><p>Shop all<br>New arrivals<br>Popular picks</p></div>
-    <div><b>HELP</b><p>Shipping<br>Returns<br>Contact</p></div>
-    <div style="grid-column:1/-1;margin-top:15px">${renderFooterLinksHTML()}</div>
+
+  const pv = promoValues();
+  const promo = pv.enabled ? `<section class="promo" style="background:${pv.bg};color:${pv.color}"><h2>${safe(pv.title)}</h2><a href="#${prodSections[0]?.id||''}">${safe(pv.link)}</a></section>` : '';
+
+  const footer = `<footer class="footer" style="background:${d.footer.bg};color:${d.footer.color};display:flex;justify-content:space-between;flex-wrap:wrap;gap:30px">
+    <div>
+      <b>${safe(d.name)}</b>
+      <p>${safe(d.footer.about || '')}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start">${renderFooterLinksHTML()}</div>
   </footer>`;
+
   $('store').innerHTML = ticker + header + intro + secHTML(prodSections[0], 0) + secHTML(prodSections[1], 1) + promo + secHTML(prodSections[2], 2) + footer;
 }
 
