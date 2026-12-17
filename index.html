@@ -31,6 +31,9 @@
             <a href="#" onclick="openSettings()" class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl font-medium transition-colors">
                 <i class="fa-solid fa-gear w-5"></i> Store Settings
             </a>
+            <a href="#adminSection" id="adminNavLink" onclick="scrollToAdmin(event)" style="display:none" class="items-center gap-3 px-4 py-3 text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-xl font-semibold transition-colors">
+                <i class="fa-solid fa-shield-halved w-5"></i> Admin Panel
+            </a>
         </nav>
         <div class="p-4 border-t border-gray-100">
             <button onclick="logout()" class="flex items-center gap-3 px-4 py-3 w-full text-red-500 hover:bg-red-50 rounded-xl font-medium transition-colors">
@@ -50,6 +53,9 @@
                 <h2 class="text-lg font-bold text-gray-900" id="headerGreeting">Welcome back!</h2>
             </div>
             <div class="flex items-center gap-4">
+                <button id="headerAdminBtn" onclick="scrollToAdmin()" style="display:none" class="items-center gap-2 bg-purple-600 text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-purple-700 transition-colors">
+                    <i class="fa-solid fa-shield-halved"></i> Admin
+                </button>
                 <button onclick="openSettings()" class="text-gray-500 hover:text-indigo-600 transition-colors relative">
                     <i class="fa-solid fa-bell text-xl"></i>
                     <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
@@ -159,7 +165,7 @@
             </div>
 
             <!-- ========== ADMIN SECTION ========== -->
-            <div id="adminSection" class="hidden space-y-6 pt-6 border-t-4 border-purple-200">
+            <div id="adminSection" class="hidden space-y-6 pt-6 border-t-4 border-purple-200" style="scroll-margin-top:90px">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center text-lg">
                         <i class="fa-solid fa-shield-halved"></i>
@@ -239,6 +245,28 @@
                                 </tr>
                             </thead>
                             <tbody id="adminUsersTable" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-900">Successful Payments</h3>
+                        <span class="text-xs text-gray-500" id="adminPaymentCount">0 payments</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                                <tr>
+                                    <th class="text-left p-3">Customer</th>
+                                    <th class="text-left p-3">Email</th>
+                                    <th class="text-left p-3">Website ID</th>
+                                    <th class="text-left p-3">Reference</th>
+                                    <th class="text-left p-3">Amount (₦)</th>
+                                    <th class="text-left p-3">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminPaymentsTable" class="divide-y divide-gray-100"></tbody>
                         </table>
                     </div>
                 </div>
@@ -439,12 +467,36 @@
         }
 
         // ============ ADMIN ============
-        async function checkAdminAndLoad() {
-            const { data: profile } = await supabaseClient.from('profiles').select('is_admin').eq('id', currentUser.id).single();
-            if (!profile?.is_admin) return;
-            document.getElementById('adminSection').classList.remove('hidden');
-            await loadAdminData();
+        function scrollToAdmin(e) {
+            if (e) e.preventDefault();
+            const el = document.getElementById('adminSection');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+
+        async function checkAdminAndLoad() {
+    const isAdminEmail = (currentUser.email || '').toLowerCase() === 'anjorin5888@gmail.com';
+
+    const { data: profile, error } = await supabaseClient
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+    console.log('Admin check:', { email: currentUser.email, profile, error });
+
+    const isAdmin = profile?.is_admin === true || isAdminEmail;
+    if (!isAdmin) return;
+
+    document.getElementById('adminSection').classList.remove('hidden');
+
+    const navLink = document.getElementById('adminNavLink');
+    if (navLink) navLink.style.display = 'flex';
+
+    const headerBtn = document.getElementById('headerAdminBtn');
+    if (headerBtn) headerBtn.style.display = 'inline-flex';
+
+    await loadAdminData();
+}
 
         async function loadAdminData() {
             const { data: users } = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
@@ -465,12 +517,14 @@
             const { data: websites } = await supabaseClient.from('websites').select('*');
             document.getElementById('adminTotalSites').innerText = (websites || []).length;
 
-            const { data: payments } = await supabaseClient.from('payments').select('*').eq('status', 'success');
-            document.getElementById('adminTotalPaid').innerText = (payments || []).length;
-            const revenue = (payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+            const { data: payments } = await supabaseClient.from('payments').select('*').eq('status', 'success').order('created_at', { ascending: false });
+            const paymentList = payments || [];
+            document.getElementById('adminTotalPaid').innerText = paymentList.length;
+            const revenue = paymentList.reduce((s, p) => s + Number(p.amount || 0), 0);
             document.getElementById('adminTotalRevenue').innerText = revenue.toLocaleString('en-NG');
 
             renderAdminUsers();
+            renderAdminPayments(paymentList);
         }
 
         function renderAdminUsers() {
@@ -505,6 +559,28 @@
                     <td class="p-3 text-gray-600">${u.department || '—'}</td>
                     <td class="p-3 text-gray-600">${u.group_name || '—'}</td>
                     <td class="p-3 text-gray-500">${joined}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderAdminPayments(payments) {
+            const countEl = document.getElementById('adminPaymentCount');
+            if (countEl) countEl.innerText = payments.length + ' payments';
+            const tbody = document.getElementById('adminPaymentsTable');
+            if (!tbody) return;
+            if (!payments.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400 text-sm">No successful payments yet.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = payments.map(p => {
+                const date = p.created_at ? new Date(p.created_at).toLocaleString('en-GB') : '—';
+                return `<tr class="hover:bg-gray-50">
+                    <td class="p-3 font-semibold">${p.customer_name || '—'}</td>
+                    <td class="p-3 text-gray-600">${p.customer_email || '—'}</td>
+                    <td class="p-3 text-gray-500 text-xs">${p.website_id || '—'}</td>
+                    <td class="p-3 text-gray-500 text-xs">${p.reference || '—'}</td>
+                    <td class="p-3 font-bold text-green-700">${Number(p.amount || 0).toLocaleString('en-NG')}</td>
+                    <td class="p-3 text-gray-500">${date}</td>
                 </tr>`;
             }).join('');
         }
