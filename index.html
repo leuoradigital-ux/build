@@ -354,6 +354,26 @@
         </div>
     </div>
 
+    <!-- Delete Confirm Modal -->
+    <div id="deleteModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="p-6">
+                <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Delete this website?</h3>
+                <p class="text-sm text-gray-600 leading-relaxed">
+                    This will permanently delete <b id="deleteSiteName">this website</b> and its live link. This action cannot be undone.
+                </p>
+                <p class="text-xs text-red-600 mt-3">Note: payments already made for this website are non-refundable.</p>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+                <button onclick="closeDeleteModal()" class="px-5 py-2.5 rounded-lg font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 transition-colors">No, keep it</button>
+                <button id="deleteConfirmBtn" onclick="confirmDeleteSite()" class="px-5 py-2.5 rounded-lg font-bold text-white bg-red-600 hover:bg-red-700 transition-colors">Yes, delete</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const SUPABASE_URL = 'https://bogscqyixjlvlckdmhib.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_aq3T09g8PmWX0d4RrVkx8A_LgqqmxNk';
@@ -363,6 +383,8 @@
         let currentUser = null;
         let hasSettings = false;
         let allUsersCache = [];
+        let allMySites = [];
+        let pendingDeleteSiteId = null;
 
         async function loadDashboard() {
             const { data: { session }, error } = await supabaseClient.auth.getSession();
@@ -412,6 +434,7 @@
         async function fetchWebsites() {
             const { data: sites, error } = await supabaseClient.from('websites').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
             if (error || !sites) return;
+            allMySites = sites;
 
             const total = sites.length;
             const published = sites.filter(s => s.is_published).length;
@@ -430,7 +453,13 @@
                     return `<div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
                         <div class="flex justify-between items-start mb-3">
                             <h3 class="font-bold text-gray-900 truncate pr-2">${site.site_name}</h3>
-                            <span class="text-xs font-bold px-2 py-1 rounded bg-green-100 text-green-700 whitespace-nowrap">Live</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold px-2 py-1 rounded bg-green-100 text-green-700 whitespace-nowrap">Live</span>
+                                <button onclick="askDeleteSite('${site.id}')" title="Delete website"
+                                    class="w-7 h-7 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="bg-gray-50 p-2 rounded text-sm text-indigo-600 truncate mb-3 border">
                             <a href="${liveLink}" target="_blank" class="hover:underline">${liveLink}</a>
@@ -460,10 +489,58 @@
                                 <p class="text-xs text-gray-500">Draft</p>
                             </div>
                         </div>
-                        <i class="fa-solid fa-chevron-right text-gray-300 group-hover:text-indigo-600 transition-colors"></i>
+                        <div class="flex items-center gap-2">
+                            <button onclick="event.stopPropagation();askDeleteSite('${site.id}')" title="Delete draft"
+                                class="w-7 h-7 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                            <i class="fa-solid fa-chevron-right text-gray-300 group-hover:text-indigo-600 transition-colors"></i>
+                        </div>
                     </div>
                 `).join('');
             }
+        }
+
+        // ============ DELETE WEBSITE ============
+        function askDeleteSite(id) {
+            const site = allMySites.find(s => s.id === id);
+            pendingDeleteSiteId = id;
+            document.getElementById('deleteSiteName').textContent = site?.site_name || 'this website';
+            const m = document.getElementById('deleteModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteSiteId = null;
+            const m = document.getElementById('deleteModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        async function confirmDeleteSite() {
+            if (!pendingDeleteSiteId) return;
+            const btn = document.getElementById('deleteConfirmBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+
+            const siteId = pendingDeleteSiteId;
+            const { error } = await supabaseClient
+                .from('websites')
+                .delete()
+                .eq('id', siteId)
+                .eq('user_id', currentUser.id);
+
+            btn.disabled = false;
+            btn.innerHTML = 'Yes, delete';
+
+            if (error) {
+                alert('Could not delete: ' + error.message);
+                return;
+            }
+            closeDeleteModal();
+            await fetchWebsites();
+            alert('Website deleted.');
         }
 
         // ============ ADMIN ============
@@ -474,29 +551,29 @@
         }
 
         async function checkAdminAndLoad() {
-    const isAdminEmail = (currentUser.email || '').toLowerCase() === 'anjorin5888@gmail.com';
+            const isAdminEmail = (currentUser.email || '').toLowerCase() === 'anjorin5888@gmail.com';
 
-    const { data: profile, error } = await supabaseClient
-        .from('profiles')
-        .select('is_admin')
-        .eq('id', currentUser.id)
-        .maybeSingle();
+            const { data: profile, error } = await supabaseClient
+                .from('profiles')
+                .select('is_admin')
+                .eq('id', currentUser.id)
+                .maybeSingle();
 
-    console.log('Admin check:', { email: currentUser.email, profile, error });
+            console.log('Admin check:', { email: currentUser.email, profile, error });
 
-    const isAdmin = profile?.is_admin === true || isAdminEmail;
-    if (!isAdmin) return;
+            const isAdmin = profile?.is_admin === true || isAdminEmail;
+            if (!isAdmin) return;
 
-    document.getElementById('adminSection').classList.remove('hidden');
+            document.getElementById('adminSection').classList.remove('hidden');
 
-    const navLink = document.getElementById('adminNavLink');
-    if (navLink) navLink.style.display = 'flex';
+            const navLink = document.getElementById('adminNavLink');
+            if (navLink) navLink.style.display = 'flex';
 
-    const headerBtn = document.getElementById('headerAdminBtn');
-    if (headerBtn) headerBtn.style.display = 'inline-flex';
+            const headerBtn = document.getElementById('headerAdminBtn');
+            if (headerBtn) headerBtn.style.display = 'inline-flex';
 
-    await loadAdminData();
-}
+            await loadAdminData();
+        }
 
         async function loadAdminData() {
             const { data: users } = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
@@ -508,10 +585,13 @@
             const groups = [...new Set(allUsersCache.map(u => u.group_name).filter(Boolean))];
 
             const fFac = document.getElementById('filterFaculty');
+            fFac.innerHTML = '<option value="">All Faculties</option>';
             faculties.forEach(f => fFac.innerHTML += `<option value="${f}">${f}</option>`);
             const fDept = document.getElementById('filterDepartment');
+            fDept.innerHTML = '<option value="">All Departments</option>';
             departments.forEach(d => fDept.innerHTML += `<option value="${d}">${d}</option>`);
             const fGrp = document.getElementById('filterGroup');
+            fGrp.innerHTML = '<option value="">All Groups</option>';
             groups.forEach(g => fGrp.innerHTML += `<option value="${g}">${g}</option>`);
 
             const { data: websites } = await supabaseClient.from('websites').select('*');
