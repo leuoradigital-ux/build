@@ -6,6 +6,7 @@
 <title>SiteCraft Website Builder</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/aws4fetch@1.0.20/dist/aws4fetch.min.js"></script>
+<script src="https://js.paystack.co/v1/inline.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Archivo+Black&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ================= GLOBAL EDITOR UI ================= */
@@ -70,6 +71,7 @@ body.preview-mode .editable:hover:after{display:none}
 .info-btn{border:0;background:#eaf1ff;color:#1769e8;border-radius:50%;width:21px;height:21px;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:5px}
 .field label .info-btn{float:right}
 .empty{padding:35px;text-align:center;color:#718096}
+#customerLinks:empty{display:none}
 
 /* ================= STORE ROOT ================= */
 .store{background:var(--bg);color:var(--ink);min-height:100vh;overflow:hidden;max-width:1250px;margin:22px auto;box-shadow:0 10px 35px #17203312;position:relative}
@@ -342,6 +344,21 @@ function safe(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;'
 function val(id) { return $(id)?.value ?? ''; }
 function money(v) { return data.settings.currency + Number(v||0).toLocaleString('en-NG'); }
 
+// ============================================================
+// TEMPLATE PRICING
+// First 150 templates (n <= 150) = ₦15,000
+// Remaining 150 templates (n > 150) = ₦20,000
+// Change PRICE_SPLIT_N if your split differs.
+// ============================================================
+const PRICE_SPLIT_N = 150;
+const TEMPLATE_PRICE_LOW = 15000;
+const TEMPLATE_PRICE_HIGH = 20000;
+
+function templatePriceNaira() {
+  const n = Number(data.n || 1);
+  return n <= PRICE_SPLIT_N ? TEMPLATE_PRICE_LOW : TEMPLATE_PRICE_HIGH;
+}
+
 function helpFor(label) {
   const l = label.toLowerCase();
   if (l.includes('background')) return 'Controls the background colour behind this part of your website.';
@@ -359,6 +376,7 @@ function helpFor(label) {
   if (l.includes('navigation')) return 'Controls what happens when a customer taps this navigation item.';
   if (l.includes('button')) return 'Controls the button customers use to take an action.';
   if (l.includes('bank') || l.includes('account') || l.includes('whatsapp') || l.includes('delivery')) return 'Shown/used during checkout. Check them carefully before publishing.';
+  if (l.includes('banner')) return 'Controls the announcement strip at the top of the site. You can hide it if you do not want it.';
   return 'This setting controls how this part of your website looks or behaves.';
 }
 function showHelp(title, description) {
@@ -407,6 +425,8 @@ const DEFAULT_DATA = {
   layout: 'l-split',
   bg: '#f2eee5', ink: '#25251f', accent: '#9c8060',
   header: { bg: '#f2eee5', color: '#25251f', font: 'Arial', size: 24, gradient: false },
+  banner: { enabled: true, left: 'FREE DELIVERY ON SELECT ORDERS', right: '', bg: '', color: '' },
+  promo: { enabled: true, title: '', link: '', bg: '', color: '' },
   hero: { title: 'Welcome', text: 'Discover amazing products.', button: 'SHOP NOW', mode: 'single', images: [defaultImage], fit: 'cover', buttonBg: '#ffffff', buttonColor: '#1559bd', bg: '#1769e8', color: '#ffffff' },
   footer: { bg: '#111c31', color: '#ffffff', about: 'Thanks for visiting.', social: { Facebook:'', Instagram:'', TikTok:'', WhatsApp:'', X:'', YouTube:'', Pinterest:'' } },
   button: { text: 'BUY NOW', bg: '#1769e8', color: '#ffffff', shape: '7px' },
@@ -443,6 +463,8 @@ function mergeTemplate(t) {
   d.ink = t.ink || d.ink;
   d.accent = t.accent || d.accent;
   if (t.header) d.header = { ...d.header, ...t.header };
+  if (t.banner) d.banner = { ...d.banner, ...t.banner };
+  if (t.promo) d.promo = { ...d.promo, ...t.promo };
   if (t.hero) d.hero = { ...d.hero, ...t.hero };
   if (t.footer) d.footer = { ...d.footer, ...t.footer, social: { ...d.footer.social, ...(t.footer.social || {}) } };
   if (t.button) d.button = { ...d.button, ...t.button };
@@ -571,6 +593,44 @@ function updateCartCount() {
 }
 
 // ============================================================
+// BANNER / PROMO HELPERS
+// ============================================================
+function bannerValues() {
+  const b = data.banner || {};
+  const cat = (data.category || 'SHOP').toUpperCase();
+  return {
+    enabled: b.enabled !== false,
+    left: typeof b.left === 'string' ? b.left : 'FREE DELIVERY ON SELECT ORDERS',
+    right: (typeof b.right === 'string' && b.right.trim()) ? b.right : (cat + ' / CURATED GOODS'),
+    bg: b.bg || data.ink || '#111c31',
+    color: b.color || data.bg || '#ffffff'
+  };
+}
+
+function promoDefaults() {
+  const layout = (data.layout || '').toLowerCase();
+  if (layout.startsWith('arch')) {
+    return { bg: data.accent || '#9c8060', color: data.bg || '#ffffff', title: 'Find your next everyday favourite.', link: 'SHOP THE FULL EDIT ↗' };
+  }
+  if (layout.startsWith('layout')) {
+    return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Good finds. Ready when you are.', link: 'SHOP EVERYTHING ↗' };
+  }
+  return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Find your next favourite.', link: 'EXPLORE PRODUCTS →' };
+}
+
+function promoValues() {
+  const p = data.promo || {};
+  const def = promoDefaults();
+  return {
+    enabled: p.enabled !== false,
+    title: (p.title || '').trim() || def.title,
+    link: (p.link || '').trim() || def.link,
+    bg: p.bg || def.bg,
+    color: p.color || def.color
+  };
+}
+
+// ============================================================
 // 8. BATCH 1 RENDERER (l-*)
 // ============================================================
 function renderBatch1(layoutClass) {
@@ -641,16 +701,19 @@ function renderBatch1(layoutClass) {
     </div>
   </section>`;
 
-  const promo = `<section class="promo" style="background:${d.accent};color:${d.ink}">
-    <h2>Find your next favourite.</h2>
-    <a href="#discover" style="background:${d.bg};color:${d.ink}">EXPLORE PRODUCTS →</a>
-  </section>`;
+  const pv = promoValues();
+  const promo = pv.enabled ? `<section class="promo editable" onclick="editPromo(event)" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2>
+    <a href="#discover" onclick="if(!preview)event.preventDefault()" style="background:${d.bg};color:${d.ink}">${safe(pv.link)}</a>
+  </section>` : '';
 
   const footer = `<footer class="footer editable" onclick="editFooter(event)" style="background:${d.footer.bg};color:${d.footer.color}">
-    <div><strong>${safe(d.name)}</strong><p>${safe(d.category)} · Shop the latest collection.</p></div>
-    <div><b>SHOP</b><p>New arrivals<br>Best sellers<br>All products</p></div>
-    <div><b>HELP</b><p>Contact<br>Shipping<br>Returns</p></div>
-    <div id="customerLinks" style="margin-top:20px;width:100%"></div>
+    <div>
+      <strong>${safe(d.name)}</strong>
+      <p>${safe(d.footer.about)}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div id="customerLinks" style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start"></div>
   </footer>`;
 
   let body = '';
@@ -697,8 +760,12 @@ function renderBatch2(layoutClass) {
     </article>`;
   }
 
-  const header = `<div class="utility"><span>COMPLIMENTARY DELIVERY ON SELECT ORDERS</span><span>NEW SEASON / ${safe((d.category||'').toUpperCase())}</span></div>
-  <header class="head editable" onclick="editHeader(event)" style="background:${d.header.bg};color:${d.header.color}">
+  const bv = bannerValues();
+  const banner = bv.enabled ? `<div class="utility editable" onclick="editBanner(event)" style="background:${bv.bg};color:${bv.color}">
+    <span>${safe(bv.left)}</span><span>${safe(bv.right)}</span>
+  </div>` : '';
+
+  const header = `<header class="head editable" onclick="editHeader(event)" style="background:${d.header.bg};color:${d.header.color}">
     <div class="logo" style="color:${d.header.color}">${safe(d.name)}</div>
     <nav class="nav">${d.nav.map(n => `<a onclick="event.stopPropagation();navigate('${n.id}')">${safe(n.name)}</a>`).join('')}</nav>
     <div class="tools">SEARCH　 BAG (<span class="cart-count">0</span>)</div>
@@ -706,16 +773,21 @@ function renderBatch2(layoutClass) {
 
   const mast = `<section class="mast editable" onclick="editHero(event)" style="position:relative">
     <div><span class="eyebrow">${safe(d.category)} / ${safe(d.style)} GOODS</span><h1>${safe(d.hero.title)}</h1></div>
-    <p>Explore the edit. Shop new arrivals, useful favourites and pieces selected for everyday use.</p>
+    <p>${safe(d.hero.text)}</p>
   </section>`;
 
-  const feature = `<section class="feature"><h2>Find your next everyday favourite.</h2><a href="#">SHOP THE FULL EDIT ↗</a></section>`;
+  const pv = promoValues();
+  const feature = pv.enabled ? `<section class="feature editable" onclick="editPromo(event)" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2><a href="#" onclick="if(!preview)event.preventDefault()">${safe(pv.link)}</a>
+  </section>` : '';
 
   const footer = `<footer class="footer editable" onclick="editFooter(event)" style="background:${d.footer.bg};color:${d.footer.color}">
-    <div><b>${safe(d.name)}</b><p>${safe(d.hero.text)}<br>${safe(d.category)} / Concept store</p></div>
-    <div><b>SHOP</b><p>New arrivals<br>Best sellers<br>All products</p></div>
-    <div><b>SUPPORT</b><p>Delivery information<br>Returns<br>Contact</p></div>
-    <div id="customerLinks"></div>
+    <div>
+      <b>${safe(d.name)}</b>
+      <p>${safe(d.footer.about)}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div id="customerLinks" style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start"></div>
   </footer>`;
 
   let body = '';
@@ -724,7 +796,7 @@ function renderBatch2(layoutClass) {
   body += feature;
   body += sectionHTML(prodSections[2], 2);
 
-  $('store').innerHTML = header + mast + body + footer;
+  $('store').innerHTML = banner + header + mast + body + footer;
   renderFooterLinks();
 }
 
@@ -762,7 +834,10 @@ function renderBatch3(layoutClass) {
     </article>`;
   }
 
-  const ticker = `<div class="ticker"><span>FREE DELIVERY ON SELECT ORDERS</span><span>${safe((d.category||'').toUpperCase())} / CURATED GOODS</span></div>`;
+  const bv = bannerValues();
+  const banner = bv.enabled ? `<div class="ticker editable" onclick="editBanner(event)" style="background:${bv.bg};color:${bv.color}">
+    <span>${safe(bv.left)}</span><span>${safe(bv.right)}</span>
+  </div>` : '';
 
   const header = `<header class="masthead editable" onclick="editHeader(event)" style="background:${d.header.bg};color:${d.header.color}">
     <div class="brand" style="color:${d.header.color}">${safe(d.name)}</div>
@@ -772,16 +847,21 @@ function renderBatch3(layoutClass) {
 
   const intro = `<section class="intro editable" onclick="editHero(event)" style="position:relative">
     <div><span class="kicker">${safe(d.style)} / ${safe(d.category)}</span><h1>${safe(d.hero.title)}</h1></div>
-    <p>Browse the collection, discover new arrivals and shop the pieces people come back for.</p>
+    <p>${safe(d.hero.text)}</p>
   </section>`;
 
-  const promo = `<section class="promo"><h2>Good finds. Ready when you are.</h2><a href="#">SHOP EVERYTHING ↗</a></section>`;
+  const pv = promoValues();
+  const promo = pv.enabled ? `<section class="promo editable" onclick="editPromo(event)" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2><a href="#" onclick="if(!preview)event.preventDefault()">${safe(pv.link)}</a>
+  </section>` : '';
 
-  const footer = `<footer class="footer editable" onclick="editFooter(event)" style="background:${d.footer.bg};color:${d.footer.color}">
-    <div><b>${safe(d.name)}</b><p>${safe(d.hero.text)}<br>Independent store concept / Batch 03</p></div>
-    <div><b>EXPLORE</b><p>Shop all<br>New arrivals<br>Popular picks</p></div>
-    <div><b>HELP</b><p>Shipping<br>Returns<br>Contact</p></div>
-    <div id="customerLinks"></div>
+  const footer = `<footer class="footer editable" onclick="editFooter(event)" style="background:${d.footer.bg};color:${d.footer.color};display:flex;justify-content:space-between;flex-wrap:wrap;gap:30px">
+    <div>
+      <b>${safe(d.name)}</b>
+      <p>${safe(d.footer.about)}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div id="customerLinks" style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start"></div>
   </footer>`;
 
   let body = '';
@@ -790,7 +870,7 @@ function renderBatch3(layoutClass) {
   body += promo;
   body += sectionHTML(prodSections[2], 2);
 
-  $('store').innerHTML = ticker + header + intro + body + footer;
+  $('store').innerHTML = banner + header + intro + body + footer;
   renderFooterLinks();
 }
 
@@ -849,6 +929,65 @@ function applyNav(id) {
   n.hide = $('navHide').checked && n.mode === 'page';
   n.targets.forEach(t => { const s = data.sections.find(x=>x.id===t); if (s) s.hide = n.hide; });
   render(); save(); closeModal();
+}
+
+function editBanner(e) {
+  if (preview) return;
+  e.stopPropagation();
+  const bv = bannerValues();
+  modal('Edit top banner', `
+    <p class="editor-note">This is the announcement strip at the very top of the website. Hide it if you do not run delivery offers.</p>
+    <label class="choice"><input type="checkbox" id="bnEnabled" ${bv.enabled ? 'checked' : ''}> Show the top banner</label>
+    ${field('Left banner text','bnLeft', data.banner.left)}
+    ${field('Right banner text','bnRight', data.banner.right)}
+    <div class="editor-note">Leave the right text blank to show the automatic category label (“${safe((data.category || 'SHOP').toUpperCase())} / CURATED GOODS”).</div>
+    <div class="field"><label>Banner background colour</label>${colorPicker('bnBg', bv.bg)}${colorChoices('bnBg')}</div>
+    <div class="field"><label>Banner text colour</label>${colorPicker('bnColor', bv.color)}${colorChoices('bnColor')}</div>
+    <button class="btn primary" onclick="applyBanner()">Apply banner changes</button>
+  `);
+}
+function applyBanner() {
+  const bv = bannerValues();
+  const initialBg = bv.bg.toLowerCase();
+  const initialColor = bv.color.toLowerCase();
+  data.banner.enabled = $('bnEnabled').checked;
+  data.banner.left = val('bnLeft');
+  data.banner.right = val('bnRight');
+  const bg = val('bnBg');
+  const color = val('bnColor');
+  data.banner.bg = (bg.toLowerCase() === initialBg) ? (data.banner.bg || '') : bg;
+  data.banner.color = (color.toLowerCase() === initialColor) ? (data.banner.color || '') : color;
+  render(); save(); closeModal(); notify('Top banner updated.');
+}
+
+function editPromo(e) {
+  if (preview) return;
+  e.stopPropagation();
+  const def = promoDefaults();
+  modal('Edit promo banner', `
+    <label class="choice"><input type="checkbox" id="prEnabled" ${data.promo.enabled !== false ? 'checked' : ''}> Show this promo banner</label>
+    <div class="editor-note">The promo banner appears between product sections.</div>
+    ${field('Promo heading','prTitle', data.promo.title)}
+    <div class="editor-note">Leave heading blank to use the layout default: “${safe(def.title)}”.</div>
+    ${field('Promo link text','prLink', data.promo.link)}
+    <div class="editor-note">Leave link text blank to use the layout default: “${safe(def.link)}”.</div>
+    <div class="field"><label>Promo background colour</label>${colorPicker('prBg', data.promo.bg || def.bg)}${colorChoices('prBg')}</div>
+    <div class="field"><label>Promo text colour</label>${colorPicker('prColor', data.promo.color || def.color)}${colorChoices('prColor')}</div>
+    <button class="btn primary" onclick="applyPromo()">Apply promo changes</button>
+  `);
+}
+function applyPromo() {
+  const def = promoDefaults();
+  const initialBg = (data.promo.bg || def.bg).toLowerCase();
+  const initialColor = (data.promo.color || def.color).toLowerCase();
+  data.promo.enabled = $('prEnabled').checked;
+  data.promo.title = val('prTitle');
+  data.promo.link = val('prLink');
+  const bg = val('prBg');
+  const color = val('prColor');
+  data.promo.bg = (bg.toLowerCase() === initialBg) ? (data.promo.bg || '') : bg;
+  data.promo.color = (color.toLowerCase() === initialColor) ? (data.promo.color || '') : color;
+  render(); save(); closeModal(); notify('Promo banner updated.');
 }
 
 function editHero(e) {
@@ -924,9 +1063,9 @@ function editFooter(e) {
     <hr><h3>Social media</h3>
     <p class="editor-note">Only icons with a link will appear in your footer. Paste the full profile URL or your WhatsApp number link.</p>
     <div id="socialEditor">${Object.entries(data.footer.social).map(([k,v])=>`<div class="social-row"><b>${k}</b><input id="social${k}" placeholder="Paste ${k} profile URL" value="${safe(v)}"></div>`).join('')}</div>
-    <hr><h3>Customer care</h3>
-    <p class="editor-note">Tick a page to show it in your footer. Click ✎ Edit to change its content.</p>
-    <div id="customerEditor">${Object.entries(data.pages).map(([k,v])=>`<div class="choice" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="enable${key(k)}" ${v.enabled?'checked':''} onchange="toggleCustomer('${k}')"><span style="flex:1;font-weight:700">${safe(k)}</span><button class="btn light" onclick="editCustomerPage('${k}')">✎ Edit</button></div>`).join('')}</div>
+    <hr><h3>Customer care pages</h3>
+    <p class="editor-note">Tick a page to show it in your footer. Click ✎ Edit to change its content. These are the only footer links that will appear.</p>
+    <div id="customerEditor">${Object.entries(data.pages).map(([k,v])=>`<div class="choice" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="enable${key(k)}" ${v.enabled?'checked':''} data-page="${safe(k)}" onchange="toggleCustomer(this.dataset.page)"><span style="flex:1;font-weight:700">${safe(k)}</span><button class="btn light" data-page="${safe(k)}" onclick="editCustomerPage(this.dataset.page)">✎ Edit</button></div>`).join('')}</div>
     <button class="btn outline" onclick="addCustomerPage()">＋ Add customer care page</button>
     <p><button class="btn primary" onclick="applyFooter()">Apply footer changes</button></p>
   `);
@@ -938,7 +1077,8 @@ function editCustomerPage(name) {
   else editLegal(name);
 }
 function toggleCustomer(name) {
-  const enabled = $('enable'+key(name)).checked;
+  const el = $('enable'+key(name));
+  const enabled = el ? el.checked : false;
   if (!enabled) { data.pages[name].enabled = false; renderFooterLinks(); save(); return; }
   data.pages[name].enabled = true;
   if (name === 'Contact Us') editContact();
@@ -952,14 +1092,29 @@ function editContact() {
     ${field('Email address','cemail',p.email,'email')}
     ${field('Business address','caddress',p.address)}
     <div class="field"><label>Additional contact information</label><textarea id="cextra">${safe(p.extra)}</textarea></div>
-    <button class="btn primary" onclick="data.pages['Contact Us']={...data.pages['Contact Us'],phone:val('cphone'),email:val('cemail'),address:val('caddress'),extra:val('cextra')};renderFooterLinks();save();closeModal()">Apply Contact Us</button>
+    <button class="btn primary" onclick="applyContact()">Apply Contact Us</button>
   `);
+}
+function applyContact() {
+  data.pages['Contact Us'] = { ...data.pages['Contact Us'], phone: val('cphone'), email: val('cemail'), address: val('caddress'), extra: val('cextra'), enabled: true };
+  renderFooterLinks(); save(); closeModal(); notify('Contact Us page updated.');
 }
 function addCustomerPage() {
   modal('Add customer care page', `
     ${field('Page name','newCustomerName','Shipping Information')}
-    <button class="btn primary" onclick="let n=val('newCustomerName').trim();if(n){data.pages[n]={enabled:true,content:'<h1>'+safe(n)+'</h1><p>Write your content here.</p>'};save();closeModal();editFooter({stopPropagation(){}})}">Create page</button>
+    <div class="editor-note">This page will appear in the footer once you tick it.</div>
+    <button class="btn primary" onclick="applyNewCustomerPage()">Create page</button>
   `);
+}
+function applyNewCustomerPage() {
+  const n = val('newCustomerName').trim();
+  if (!n) { notify('Enter a page name.'); return; }
+  if (data.pages[n]) { notify('A page with that name already exists.'); return; }
+  data.pages[n] = { enabled: true, content: '<h1>' + safe(n) + '</h1><p>Write your content here.</p>' };
+  save();
+  closeModal();
+  editFooter({ stopPropagation(){} });
+  notify('Page created. Click ✎ Edit to add content.');
 }
 function applyFooter() {
   data.footer.about = val('fabout');
@@ -973,10 +1128,25 @@ function applyFooter() {
   });
   render(); save(); closeModal();
 }
+function socialLinksHTML() {
+  const social = data.footer.social || {};
+  const entries = Object.entries(social).filter(([, v]) => v && String(v).trim());
+  if (!entries.length) return '';
+  return `<div class="footer-social" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">${entries.map(([k, v]) => {
+    let href = String(v).trim();
+    if (k === 'WhatsApp') {
+      const digits = href.replace(/\D/g, '');
+      href = digits ? 'https://wa.me/' + digits : href;
+    } else if (!/^https?:\/\//i.test(href)) {
+      href = 'https://' + href;
+    }
+    return `<a href="${safe(href)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;font-size:11px;opacity:.8">${safe(k)}</a>`;
+  }).join('')}</div>`;
+}
 function renderFooterLinks() {
   const links = Object.entries(data.pages)
     .filter(([,v]) => v.enabled)
-    .map(([k]) => `<a style="color:inherit;margin-right:15px;text-decoration:underline;cursor:pointer" onclick="openCustomerPage('${safe(k)}')">${safe(k)}</a>`)
+    .map(([k]) => `<a data-page="${safe(k)}" style="color:inherit;text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openCustomerPage(this.dataset.page)">${safe(k)}</a>`)
     .join('');
   document.querySelectorAll('#customerLinks').forEach(el => el.innerHTML = links);
 }
@@ -1347,30 +1517,122 @@ function togglePreview() {
 
 async function publish() {
   if (isUploading) { alert('Please wait for images to finish uploading.'); return; }
-  let siteName = prompt('Choose your store subdomain:', data.name.toLowerCase().replace(/\s+/g, '-'));
-  if (!siteName) return;
-  siteName = siteName.toLowerCase().trim().replace(/[^a-z0-9-]/g, '');
-  if (!siteName) { notify('Use letters, numbers and hyphens only.'); return; }
 
-  const siteData = {
-    user_id: currentUser.id,
-    site_name: data.name,
-    subdomain: siteName,
-    site_data: data,
-    is_published: true
-  };
+  // 1. Ask for the subdomain
+  let slug = prompt('Choose your store subdomain:', data.name.toLowerCase().replace(/\s+/g, '-'));
+  if (!slug) return;
+  slug = slug.toLowerCase().trim().replace(/[^a-z0-9-]/g, '');
+  if (!slug) { notify('Use letters, numbers and hyphens only.'); return; }
 
-  let res;
-  if (currentWebsiteId) {
-    res = await supabaseClient.from('websites').update(siteData).eq('id', currentWebsiteId);
+  // 2. Save or update the website record (as DRAFT first)
+  if (!currentWebsiteId) {
+    const res = await supabaseClient.from('websites').insert({
+      user_id: currentUser.id,
+      site_name: data.name,
+      subdomain: slug,
+      site_data: data,
+      is_published: false
+    }).select();
+
+    if (res.error) {
+      if (res.error.code === '23505') { alert('That subdomain is already taken. Try another.'); return; }
+      alert('Error saving: ' + res.error.message); return;
+    }
+    currentWebsiteId = res.data[0].id;
   } else {
-    res = await supabaseClient.from('websites').insert([siteData]).select();
-    if (res.data) currentWebsiteId = res.data[0].id;
+    const res = await supabaseClient.from('websites').update({
+      site_name: data.name,
+      subdomain: slug,
+      site_data: data
+    }).eq('id', currentWebsiteId);
+
+    if (res.error) {
+      if (res.error.code === '23505') { alert('That subdomain is already taken. Try another.'); return; }
+      alert('Error saving: ' + res.error.message); return;
+    }
   }
 
-  if (res.error) { alert('Error: ' + res.error.message); return; }
-  notify('Published! Live at /view.html?id=' + siteName);
-  setTimeout(() => { window.location.href = 'index.html'; }, 1200);
+  // 3. Admin bypass
+  const { data: profile } = await supabaseClient
+    .from('profiles').select('is_admin').eq('id', currentUser.id).maybeSingle();
+
+  if (profile?.is_admin) {
+    await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
+    notify('✅ Published (Admin bypass).');
+    setTimeout(() => window.location.href = 'index.html', 1200);
+    return;
+  }
+
+  // 4. Already paid for this website?
+  const { data: paidRows } = await supabaseClient
+    .from('payments').select('id').eq('website_id', currentWebsiteId).eq('status', 'success').limit(1);
+
+  if (paidRows && paidRows.length) {
+    await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
+    notify('✅ Published. Payment already on file.');
+    setTimeout(() => window.location.href = 'index.html', 1200);
+    return;
+  }
+
+  // 5. Not paid → open Paystack
+  openPaystack(currentWebsiteId);
+}
+
+function openPaystack(websiteId) {
+  const PAYSTACK_PUBLIC_KEY = 'pk_live_907d880d385cdfad3442ca9fd3686a8fea0bf38e'; // ⚠️ REPLACE WITH YOUR REAL PAYSTACK PUBLIC KEY
+
+  if (typeof PaystackPop === 'undefined') {
+    alert('Payment library failed to load. Check your internet connection and refresh.');
+    return;
+  }
+
+  const priceNaira = templatePriceNaira();
+  const amountKobo = priceNaira * 100;
+  const reference = 'build_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+
+  notify('This template costs ₦' + priceNaira.toLocaleString('en-NG') + '. Opening Paystack...');
+
+  const handler = PaystackPop.setup({
+    key: PAYSTACK_PUBLIC_KEY,
+    email: currentUser.email,
+    amount: amountKobo,
+    currency: 'NGN',
+    ref: reference,
+    metadata: {
+      app: 'build',
+      website_id: websiteId,
+      user_id: currentUser.id,
+      template_number: data.n,
+      template_price: priceNaira,
+      custom_fields: [
+        { display_name: 'Website ID', variable_name: 'website_id', value: websiteId },
+        { display_name: 'Template Price', variable_name: 'template_price', value: String(priceNaira) }
+      ]
+    },
+    callback: function(response) {
+      notify('Payment received! Confirming...');
+      let attempts = 0;
+      const poll = setInterval(async () => {
+        attempts++;
+        const { data: site } = await supabaseClient
+          .from('websites').select('is_published').eq('id', websiteId).maybeSingle();
+
+        if (site?.is_published) {
+          clearInterval(poll);
+          notify('✅ Payment confirmed. Website is now live!');
+          setTimeout(() => window.location.href = 'index.html', 1500);
+        } else if (attempts > 15) {
+          clearInterval(poll);
+          notify('Payment received — site will be live shortly. Check dashboard in a moment.');
+          setTimeout(() => window.location.href = 'index.html', 1500);
+        }
+      }, 2000);
+    },
+    onClose: function() {
+      notify('Payment cancelled. Site saved as draft — click Publish to try again.');
+    }
+  });
+  handler.openIframe();
 }
 
 // ============================================================
