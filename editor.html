@@ -77,16 +77,35 @@ body.preview-mode .editable:hover:after{display:none}
 .empty{padding:35px;text-align:center;color:#718096}
 #customerLinks:empty{display:none}
 
-/* ================= IMAGE LIBRARY ================= */
-.image-library{margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
-.image-library-label{font-size:11px;font-weight:800;color:#5b6b82;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
-.image-library-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:260px;overflow-y:auto}
-.lib-img{position:relative;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;aspect-ratio:1;background:#e5e9f0;cursor:pointer;display:block}
-.lib-img img{width:100%;height:100%;object-fit:cover;display:block}
-.lib-img.selected{border-color:var(--blue);box-shadow:0 0 0 2px #bfdbfe}
-.lib-img:hover{border-color:#94a3b8}
-.lib-img-x{position:absolute;top:2px;right:2px;width:20px;height:20px;border:0;border-radius:50%;background:#dc2626;color:white;font-weight:bold;font-size:13px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:Arial,sans-serif}
-.lib-img:hover .lib-img-x{display:flex}
+/* ================= IMAGE FIELD + PICKER ================= */
+.image-field{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#f8fafc}
+.image-preview{width:100%;max-height:180px;object-fit:cover;border-radius:8px;background:#e5e9f0;display:block}
+.image-field-actions{display:flex;flex-direction:column;gap:6px}
+.image-field-actions input{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.image-picker-overlay{position:fixed;inset:0;background:#101828cc;backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:14px}
+.image-picker-overlay.show{display:flex}
+.image-picker{background:#fff;border-radius:16px;width:min(620px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #0005}
+.image-picker-head{position:sticky;top:0;background:#fff;padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;z-index:2}
+.image-picker-head h3{margin:0;font-size:17px}
+.image-picker-body{padding:16px 18px 20px}
+.image-picker-upload{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.upload-progress-wrap{display:flex;align-items:center;gap:10px}
+.upload-progress-wrap.hidden{display:none}
+.upload-progress-bar{flex:1;height:12px;background:#e8edf5;border-radius:99px;overflow:hidden}
+.upload-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#1769e8,#22c55e);transition:width .2s}
+.upload-status{font-size:12px;color:#5b6b82}
+.image-picker-url{display:flex;gap:8px;margin-bottom:16px}
+.image-picker-url input{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px}
+.image-picker-recent-label{font-size:12px;font-weight:800;color:#5b6b82;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.image-picker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.image-picker-grid .lib-img{aspect-ratio:1;border-radius:8px;border:2px solid transparent;overflow:hidden;position:relative;background:#e5e9f0;cursor:pointer;padding:0;display:block}
+.image-picker-grid .lib-img img{width:100%;height:100%;object-fit:cover;display:block}
+.image-picker-grid .lib-img:hover{border-color:#94a3b8}
+.image-picker-grid .lib-img-x{position:absolute;top:3px;right:3px;width:22px;height:22px;border:0;border-radius:50%;background:#dc2626;color:#fff;font-weight:bold;font-size:14px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:Arial,sans-serif}
+.image-picker-grid .lib-img:hover .lib-img-x{display:flex}
+.hero-img-inline{flex-basis:100%;width:100%;margin-top:18px;border-radius:10px;overflow:hidden;max-height:280px}
+.hero-img-inline img{width:100%;height:280px;object-fit:cover;display:block}
+.batch2 .mast,.batch3 .intro{flex-wrap:wrap}
 
 /* ================= PUBLISH PROGRESS MODAL ================= */
 .publish-overlay{position:fixed;inset:0;background:#101828d9;backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
@@ -279,7 +298,7 @@ body.preview-mode .store{max-width:100%;margin:0 auto;box-shadow:none}
  .batch1 .story-copy{padding:35px}
  .l-banner .hero{display:block}.l-banner .copy,.l-banner .visual{width:100%}.l-banner .visual{height:260px}
  .batch1 .promo,.batch3 .promo{padding:25px 6%;flex-wrap:wrap}
- .image-library-grid{grid-template-columns:repeat(4,1fr)}
+ .image-picker-grid{grid-template-columns:repeat(3,1fr)}
 }
 </style>
 </head>
@@ -304,6 +323,33 @@ body.preview-mode .store{max-width:100%;margin:0 auto;box-shadow:none}
   <div class="modal-head"><h2 id="modalTitle">Edit</h2><button class="close" onclick="closeModal()">×</button></div>
   <div class="modal-body" id="modalBody"></div>
  </div>
+</div>
+
+<!-- ================= IMAGE PICKER MODAL ================= -->
+<div class="image-picker-overlay" id="imagePickerOverlay">
+  <div class="image-picker">
+    <div class="image-picker-head">
+      <h3>Choose image</h3>
+      <button class="close" onclick="closeImagePicker()">×</button>
+    </div>
+    <div class="image-picker-body">
+      <div class="image-picker-upload">
+        <input type="file" id="imagePickerFile" accept="image/*" hidden>
+        <button type="button" class="btn primary" id="imagePickerUploadBtn" onclick="$('imagePickerFile').click()">⬆ Upload files</button>
+        <span id="imagePickerUploadStatus" class="upload-status"></span>
+        <div class="upload-progress-wrap hidden" id="uploadProgressWrap">
+          <div class="upload-progress-bar"><div class="upload-progress-fill" id="uploadProgressFill"></div></div>
+          <span id="uploadProgressPct" style="font-weight:800;font-size:12px">0%</span>
+        </div>
+      </div>
+      <div class="image-picker-url">
+        <input type="text" id="imagePickerUrl" placeholder="Or paste image URL...">
+        <button type="button" class="btn outline" onclick="usePickerUrl()">Use URL</button>
+      </div>
+      <div class="image-picker-recent-label">Recent</div>
+      <div class="image-picker-grid" id="imagePickerGrid"></div>
+    </div>
+  </div>
 </div>
 
 <div class="help-popup" id="helpPopup">
@@ -351,12 +397,16 @@ const R2_PUBLIC_URL = 'https://pub-f626678f4bbb4774a25ad5105393ccc0.r2.dev';
 let currentUser = null;
 let currentWebsiteId = null;
 let isUploading = false;
-let imageLibrary = []; // [{url, filename, created_at}]
+let imageLibrary = [];
 
 // Autosave state
 let autosaveTimer = null;
 let autosaveInFlight = false;
 let lastSavedSnapshot = null;
+
+// Image picker state
+let pickerTargetInputId = null;
+let pickerTargetPreviewId = null;
 
 // ============================================================
 // 2. UTILITIES
@@ -393,8 +443,6 @@ function money(v) { return data.settings.currency + Number(v||0).toLocaleString(
 
 // ============================================================
 // TEMPLATE PRICING
-// First 150 templates (n <= 150) = ₦15,000
-// Remaining 150 templates (n > 150) = ₦20,000
 // ============================================================
 const PRICE_SPLIT_N = 150;
 const TEMPLATE_PRICE_LOW = 15000;
@@ -461,14 +509,13 @@ function gradientChoices(id) {
 }
 function setGradient(id, g) { $(id).dataset.gradient = g; $(id).value = '#1769e8'; $(id).dispatchEvent(new Event('input')); }
 
-// save() now also triggers autosave to Supabase
 function save() {
   try { localStorage.setItem('sitecraft-build-v3', JSON.stringify(data)); } catch(e) { notify('Storage is full.'); }
   scheduleAutosave();
 }
 
 // ============================================================
-// 2b. AUTOSAVE (save every change to Supabase as a draft)
+// 2b. AUTOSAVE
 // ============================================================
 function setAutosaveStatus(text, cls) {
   const el = document.getElementById('autosaveStatus');
@@ -477,23 +524,19 @@ function setAutosaveStatus(text, cls) {
   el.classList.remove('saved','error');
   if (cls) el.classList.add(cls);
 }
-
 function scheduleAutosave() {
   setAutosaveStatus('Saving...');
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => { autosaveTimer = null; autosaveNow(); }, 800);
 }
-
 async function autosaveNow() {
   if (!currentUser || !data || !data.name) return;
   if (autosaveInFlight) { scheduleAutosave(); return; }
   const snapshot = JSON.stringify(data);
   if (snapshot === lastSavedSnapshot) { setAutosaveStatus('Saved', 'saved'); return; }
-
   autosaveInFlight = true;
   try {
     if (!currentWebsiteId) {
-      // First save → create draft website record
       const tempSlug = 'draft-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       const { data: inserted, error } = await supabaseClient
         .from('websites')
@@ -503,12 +546,10 @@ async function autosaveNow() {
           subdomain: tempSlug,
           site_data: data,
           is_published: false
-        })
-        .select();
+        }).select();
       if (error) throw error;
       if (inserted && inserted[0]) {
         currentWebsiteId = inserted[0].id;
-        // Update URL so refresh resumes the same draft
         const url = new URL(window.location.href);
         url.searchParams.set('website_id', currentWebsiteId);
         window.history.replaceState({}, '', url);
@@ -516,10 +557,7 @@ async function autosaveNow() {
     } else {
       const { error } = await supabaseClient
         .from('websites')
-        .update({
-          site_name: data.name,
-          site_data: data
-        })
+        .update({ site_name: data.name, site_data: data })
         .eq('id', currentWebsiteId);
       if (error) throw error;
     }
@@ -534,25 +572,17 @@ async function autosaveNow() {
     autosaveInFlight = false;
   }
 }
-
-// Flush on tab close
 window.addEventListener('pagehide', () => {
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
-    autosaveNow();
-  }
+  if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; autosaveNow(); }
 });
 
 // ============================================================
-// 2c. IMAGE LIBRARY
+// 2c. IMAGE LIBRARY + PICKER
 // ============================================================
 async function loadImageLibrary() {
   if (!currentUser) return;
   const key = 'imageLib_' + currentUser.id;
-  try { imageLibrary = JSON.parse(localStorage.getItem(key) || '[]'); }
-  catch { imageLibrary = []; }
-
+  try { imageLibrary = JSON.parse(localStorage.getItem(key) || '[]'); } catch { imageLibrary = []; }
   try {
     const { data } = await supabaseClient
       .from('image_library')
@@ -571,7 +601,6 @@ async function loadImageLibrary() {
     }
   } catch (e) { console.warn('Library sync failed', e); }
 }
-
 async function addImageToLibrary(url, filename) {
   if (!url) return;
   if (imageLibrary.some(i => i.url === url)) return;
@@ -580,58 +609,83 @@ async function addImageToLibrary(url, filename) {
   try { localStorage.setItem('imageLib_' + currentUser.id, JSON.stringify(imageLibrary.slice(0, 100))); } catch {}
   try {
     await supabaseClient.from('image_library').insert({
-      user_id: currentUser.id,
-      url,
-      filename: filename || 'image'
+      user_id: currentUser.id, url, filename: filename || 'image'
     });
   } catch (e) { console.warn('Library insert failed', e); }
+  if ($('imagePickerOverlay')?.classList.contains('show')) renderPickerGrid();
 }
-
 async function removeImageFromLibrary(url) {
   imageLibrary = imageLibrary.filter(i => i.url !== url);
   try { localStorage.setItem('imageLib_' + currentUser.id, JSON.stringify(imageLibrary)); } catch {}
   try {
     await supabaseClient.from('image_library').delete().eq('user_id', currentUser.id).eq('url', url);
   } catch (e) { console.warn('Library delete failed', e); }
+  if ($('imagePickerOverlay')?.classList.contains('show')) renderPickerGrid();
 }
 
-function imageLibraryPickerHTML(inputId, currentUrl) {
-  if (!imageLibrary.length) return '';
-  return `<div class="image-library">
-    <div class="image-library-label">Pick from your image library</div>
-    <div class="image-library-grid">
-      ${imageLibrary.slice(0, 50).map(img => `
-        <button type="button" class="lib-img ${img.url === currentUrl ? 'selected' : ''}" 
-          data-url="${safe(img.url)}" 
-          onclick="selectLibraryImage('${inputId}', this)"
-          title="${safe(img.filename || 'image')}">
-          <img src="${safe(img.url)}" alt="">
-          <span class="lib-img-x" onclick="event.stopPropagation();removeLibraryImage(this)" title="Remove from library">×</span>
-        </button>
-      `).join('')}
-    </div>
-  </div>`;
+function openImagePicker(inputId, previewId) {
+  pickerTargetInputId = inputId;
+  pickerTargetPreviewId = previewId;
+  $('imagePickerUrl').value = $(inputId)?.value || '';
+  $('imagePickerFile').value = '';
+  hideUploadProgress();
+  renderPickerGrid();
+  $('imagePickerOverlay').classList.add('show');
 }
-
-function selectLibraryImage(inputId, btn) {
-  const input = document.getElementById(inputId);
-  if (!input) return;
-  input.value = btn.dataset.url;
-  const parent = btn.closest('.image-library');
-  if (parent) parent.querySelectorAll('.lib-img').forEach(b => b.classList.remove('selected'));
-  btn.classList.add('selected');
+function closeImagePicker() {
+  $('imagePickerOverlay').classList.remove('show');
+  pickerTargetInputId = null;
+  pickerTargetPreviewId = null;
 }
-
-function removeLibraryImage(btn) {
-  const wrapper = btn.closest('.lib-img');
-  const url = wrapper?.dataset?.url;
+function renderPickerGrid() {
+  const grid = $('imagePickerGrid');
+  if (!grid) return;
+  if (!imageLibrary.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#94a3b8;padding:20px;font-size:13px">No recent images yet. Tap “Upload files” to add one.</div>';
+    return;
+  }
+  grid.innerHTML = imageLibrary.map(img => `
+    <button type="button" class="lib-img" data-url="${safe(img.url)}" onclick="pickImageUrl(this.dataset.url)">
+      <img src="${safe(img.url)}" alt="">
+      <span class="lib-img-x" onclick="event.stopPropagation();removeLibraryImageFromPicker(this,'${safe(img.url)}')">×</span>
+    </button>
+  `).join('');
+}
+function pickImageUrl(url) {
   if (!url) return;
-  if (!confirm('Remove this image from your library? (The image itself stays in storage.)')) return;
-  removeImageFromLibrary(url).then(() => wrapper.remove());
+  if (pickerTargetInputId && $(pickerTargetInputId)) {
+    $(pickerTargetInputId).value = url;
+    const thumb = document.getElementById('thumb_' + pickerTargetInputId);
+    if (thumb) thumb.src = url;
+  }
+  if (pickerTargetPreviewId && $(pickerTargetPreviewId)) $(pickerTargetPreviewId).src = url;
+  closeImagePicker();
+}
+function usePickerUrl() {
+  const url = $('imagePickerUrl').value.trim();
+  if (!url) { notify('Paste an image URL first.'); return; }
+  pickImageUrl(url);
+}
+function removeLibraryImageFromPicker(btn, url) {
+  if (!confirm('Remove this image from your recent library?')) return;
+  removeImageFromLibrary(url);
+}
+function showUploadProgress(pct, text) {
+  const wrap = $('uploadProgressWrap');
+  wrap.classList.remove('hidden');
+  $('uploadProgressFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  $('uploadProgressPct').textContent = Math.round(pct) + '%';
+  if (text) $('imagePickerUploadStatus').textContent = text;
+}
+function hideUploadProgress() {
+  $('uploadProgressWrap').classList.add('hidden');
+  $('uploadProgressFill').style.width = '0%';
+  $('uploadProgressPct').textContent = '0%';
+  $('imagePickerUploadStatus').textContent = '';
 }
 
 // ============================================================
-// 3. DEFAULT DATA (Merged when loading templates)
+// 3. DEFAULT DATA
 // ============================================================
 const DEFAULT_DATA = {
   version: 3, n: 1, name: 'My Store', category: 'Shop', style: 'Modern',
@@ -665,6 +719,9 @@ let slide = 0;
 let slideTimer = null;
 
 function mergeTemplate(t) {
+  if (typeof t === 'string') {
+    try { t = JSON.parse(t); } catch(e) { t = null; }
+  }
   const d = clone(DEFAULT_DATA);
   if (!t) return d;
   d.n = t.n || 1;
@@ -711,19 +768,12 @@ async function initEditor() {
   }
 
   data = mergeTemplate(loaded);
-
   if (!data.pages['Privacy Policy'].content) data.pages['Privacy Policy'].content = samplePrivacy();
   if (!data.pages['Terms and Conditions'].content) data.pages['Terms and Conditions'].content = sampleTerms();
 
-  // Load image library (in parallel with first render)
   loadImageLibrary();
-
-  // Set initial snapshot so we don't auto-save without changes when editing existing site
-  if (currentWebsiteId) {
-    lastSavedSnapshot = JSON.stringify(data);
-  } else {
-    lastSavedSnapshot = null;
-  }
+  if (currentWebsiteId) lastSavedSnapshot = JSON.stringify(data);
+  else lastSavedSnapshot = null;
 
   render();
   updateCartCount();
@@ -734,20 +784,58 @@ window.addEventListener('beforeunload', function (e) {
 });
 
 // ============================================================
-// 5. R2 UPLOAD
+// 5. R2 UPLOAD (with real progress via XHR)
 // ============================================================
-async function uploadImageToR2(file) {
+async function uploadImageToR2(file, onProgress) {
   if (!file || !r2) { notify('Upload unavailable.'); return null; }
   isUploading = true;
-  notify('Uploading image...');
+  const fileName = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g,'')}`;
+  const url = `https://85c637ca0980f38951dd26e82a5bdb74.r2.cloudflarestorage.com/${R2_BUCKET}/${fileName}`;
+  const publicUrl = `${R2_PUBLIC_URL}/${fileName}`;
+  const contentType = file.type || 'application/octet-stream';
+
   try {
-    const fileName = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g,'')}`;
-    const url = `https://85c637ca0980f38951dd26e82a5bdb74.r2.cloudflarestorage.com/${R2_BUCKET}/${fileName}`;
-    const res = await r2.fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
-    if (!res.ok) throw new Error('Upload failed');
+    let usedXHR = false;
+    if (typeof r2.sign === 'function') {
+      const signedReq = await r2.sign(url, { method: 'PUT', headers: { 'Content-Type': contentType } });
+      const signedHeaders = {};
+      signedReq.headers.forEach((value, key) => { signedHeaders[key] = value; });
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', url, true);
+        Object.entries(signedHeaders).forEach(([k, v]) => {
+          if (k.toLowerCase() === 'host') return;
+          try { xhr.setRequestHeader(k, v); } catch(e) {}
+        });
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            onProgress(pct);
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (onProgress) onProgress(100);
+            resolve();
+          } else {
+            reject(new Error('Upload failed (' + xhr.status + ')'));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Network error during upload'));
+        xhr.send(file);
+      });
+      usedXHR = true;
+    }
+
+    if (!usedXHR) {
+      if (onProgress) onProgress(10);
+      const res = await r2.fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': contentType } });
+      if (!res.ok) throw new Error('Upload failed');
+      if (onProgress) onProgress(100);
+    }
+
     isUploading = false;
-    const publicUrl = `${R2_PUBLIC_URL}/${fileName}`;
-    addImageToLibrary(publicUrl, file.name); // fire-and-forget
+    addImageToLibrary(publicUrl, file.name);
     return publicUrl;
   } catch (err) {
     isUploading = false;
@@ -781,7 +869,6 @@ function render() {
   storeEl.style.setProperty('--bg', data.bg);
   storeEl.style.setProperty('--ink', data.ink);
   storeEl.style.setProperty('--accent', data.accent);
-
   updateCartCount();
 }
 
@@ -809,8 +896,7 @@ function productHTML(p, sid) {
 }
 function refreshCartControls() {
   document.querySelectorAll('.buy-control').forEach(el => {
-    const sid = el.dataset.sid, pid = el.dataset.pid;
-    el.innerHTML = buyControlHTML(sid, pid);
+    el.innerHTML = buyControlHTML(el.dataset.sid, el.dataset.pid);
   });
 }
 function updateCartCount() {
@@ -832,18 +918,12 @@ function bannerValues() {
     color: b.color || data.bg || '#ffffff'
   };
 }
-
 function promoDefaults() {
   const layout = (data.layout || '').toLowerCase();
-  if (layout.startsWith('arch')) {
-    return { bg: data.accent || '#9c8060', color: data.bg || '#ffffff', title: 'Find your next everyday favourite.', link: 'SHOP THE FULL EDIT ↗' };
-  }
-  if (layout.startsWith('layout')) {
-    return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Good finds. Ready when you are.', link: 'SHOP EVERYTHING ↗' };
-  }
+  if (layout.startsWith('arch')) return { bg: data.accent || '#9c8060', color: data.bg || '#ffffff', title: 'Find your next everyday favourite.', link: 'SHOP THE FULL EDIT ↗' };
+  if (layout.startsWith('layout')) return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Good finds. Ready when you are.', link: 'SHOP EVERYTHING ↗' };
   return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Find your next favourite.', link: 'EXPLORE PRODUCTS →' };
 }
-
 function promoValues() {
   const p = data.promo || {};
   const def = promoDefaults();
@@ -862,10 +942,10 @@ function promoValues() {
 function renderBatch1(layoutClass) {
   const d = data;
   const heroImg = (d.hero.images && d.hero.images[0]) || defaultImage;
+  const heroFit = d.hero.fit || 'cover';
   const isCollage = layoutClass === 'l-collage';
   const isFull = layoutClass === 'l-full' || layoutClass === 'l-immersive';
   const variant = ((d.n || 1) - 1) % 8;
-
   const prodSections = d.sections.filter(s => !s.hide);
   const variantFor = i => [variant, (variant+3)%8, (variant+5)%8][i] || variant;
 
@@ -873,11 +953,10 @@ function renderBatch1(layoutClass) {
     if (!s) return '';
     const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
     const products = s.products.slice(0, count);
-    const titles = ['Customer favourites.','New season arrivals.','Everyday essentials.'];
     const eyebrows = ['SHOP THE COLLECTION','JUST ARRIVED','THE DAILY EDIT'];
     const style = `shop-v${variantFor(idx)}`;
     return `<section class="section shop-section ${style} editable" id="${safe(s.id)}" onclick="editSection('${safe(s.id)}',event)" style="background:${s.bg}">
-      <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||eyebrows[0]}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}">SHOP ALL →</a></div>
+      <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||eyebrows[0]}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}" onclick="if(!preview)event.preventDefault()">SHOP ALL →</a></div>
       <div class="products" style="grid-template-columns:repeat(${s.columns||4},minmax(0,1fr))">
         ${products.map(p => productHTML(p, s.id)).join('')}
       </div>
@@ -885,8 +964,8 @@ function renderBatch1(layoutClass) {
   }
 
   const heroVisual = isCollage
-    ? `<div class="visual"><img src="${heroImg}"><img src="${heroImg}"><img src="${heroImg}"></div>`
-    : `<div class="visual"><img src="${heroImg}" alt="${safe(d.category)} collection"></div>`;
+    ? `<div class="visual"><img src="${heroImg}" style="object-fit:${heroFit}"><img src="${heroImg}" style="object-fit:${heroFit}"><img src="${heroImg}" style="object-fit:${heroFit}"></div>`
+    : `<div class="visual"><img src="${heroImg}" style="object-fit:${heroFit}" alt="${safe(d.category)} collection"></div>`;
 
   const header = `<header class="head editable" onclick="editHeader(event)" style="background:${d.header.bg};color:${d.header.color}">
     <div class="logo" style="color:${d.header.color}">${safe(d.name)}</div>
@@ -900,7 +979,7 @@ function renderBatch1(layoutClass) {
       <span class="eyebrow">${safe(d.category)} · ${safe(d.style)} collection</span>
       <h1>${safe(d.hero.title)}</h1>
       <p>${safe(d.hero.text)}</p>
-      <a class="cta" href="#discover" style="background:${d.hero.buttonBg||d.ink};color:${d.hero.buttonColor||d.bg}">${safe(d.hero.button)}</a>
+      <a class="cta" href="#discover" onclick="if(!preview)event.preventDefault()" style="background:${d.hero.buttonBg||d.ink};color:${d.hero.buttonColor||d.bg}">${safe(d.hero.button)}</a>
     </div>
     ${isFull ? '' : heroVisual}
   </section>`;
@@ -923,7 +1002,7 @@ function renderBatch1(layoutClass) {
       <span class="eyebrow" style="color:${d.accent}">${safe(d.name)}</span>
       <h2 style="color:${d.ink}">Discover the pieces that fit your everyday.</h2>
       <p class="muted" style="color:${d.ink}">${safe(d.hero.text)}</p>
-      <a class="cta" href="#discover" style="background:${d.ink};color:${d.bg}">SHOP NOW</a>
+      <a class="cta" href="#discover" onclick="if(!preview)event.preventDefault()" style="background:${d.ink};color:${d.bg}">SHOP NOW</a>
     </div>
   </section>`;
 
@@ -973,7 +1052,7 @@ function renderBatch2(layoutClass) {
     const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
     const products = s.products.slice(0, count);
     return `<section class="shop shop-${idx} editable" onclick="editSection('${safe(s.id)}',event)">
-      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name||heads[idx])}</h2></div><a href="#shop-${idx}">VIEW ALL ↗</a></div>
+      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name||heads[idx])}</h2></div><a href="#shop-${idx}" onclick="if(!preview)event.preventDefault()">VIEW ALL ↗</a></div>
       <div class="cards">${products.map(p => productHTML2(p, s.id, idx)).join('')}</div>
     </section>`;
   }
@@ -997,9 +1076,12 @@ function renderBatch2(layoutClass) {
     <div class="tools">SEARCH　 BAG (<span class="cart-count">0</span>)</div>
   </header>`;
 
-  const mast = `<section class="mast editable" onclick="editHero(event)" style="position:relative">
+  const heroImg = (d.hero.images && d.hero.images[0]) || '';
+  const showHeroImg = heroImg && heroImg !== defaultImage;
+  const mast = `<section class="mast editable" onclick="editHero(event)" style="position:relative;background:${d.hero.bg||d.bg};color:${d.hero.color||d.ink}">
     <div><span class="eyebrow">${safe(d.category)} / ${safe(d.style)} GOODS</span><h1>${safe(d.hero.title)}</h1></div>
     <p>${safe(d.hero.text)}</p>
+    ${showHeroImg ? `<div class="hero-img-inline"><img src="${safe(heroImg)}" style="object-fit:${d.hero.fit||'cover'}" alt=""></div>` : ''}
   </section>`;
 
   const pv = promoValues();
@@ -1071,9 +1153,12 @@ function renderBatch3(layoutClass) {
     <div class="bag">BAG <span class="cart-count">0</span></div>
   </header>`;
 
-  const intro = `<section class="intro editable" onclick="editHero(event)" style="position:relative">
+  const heroImg = (d.hero.images && d.hero.images[0]) || '';
+  const showHeroImg = heroImg && heroImg !== defaultImage;
+  const intro = `<section class="intro editable" onclick="editHero(event)" style="position:relative;background:${d.hero.bg||d.bg};color:${d.hero.color||d.ink}">
     <div><span class="kicker">${safe(d.style)} / ${safe(d.category)}</span><h1>${safe(d.hero.title)}</h1></div>
     <p>${safe(d.hero.text)}</p>
+    ${showHeroImg ? `<div class="hero-img-inline"><img src="${safe(heroImg)}" style="object-fit:${d.hero.fit||'cover'}" alt=""></div>` : ''}
   </section>`;
 
   const pv = promoValues();
@@ -1229,10 +1314,17 @@ function editHero(e) {
     <div class="field"><label>Hero button background</label>${colorPicker('editHeroButtonBg',data.hero.buttonBg||data.ink)}</div>
     <div class="field"><label>Hero button text colour</label>${colorPicker('editHeroButtonColor',data.hero.buttonColor||data.bg)}</div>
     <div class="field"><label>Image fitting</label><select id="editHeroFit"><option value="contain" ${data.hero.fit==='contain'?'selected':''}>Fit entire image (contain)</option><option value="cover" ${data.hero.fit==='cover'?'selected':''}>Fill image area (cover)</option></select></div>
-    <div class="field"><label>Hero image URL</label><input id="editHeroImageUrl" type="text" value="${safe(currentImg)}"></div>
-    ${imageLibraryPickerHTML('editHeroImageUrl', currentImg)}
-    <div class="field"><label>Or upload a new image</label><input type="file" id="editHeroFile" accept="image/*"></div>
-    <div class="editor-note">Uploading a new image takes priority over the URL. Recommended size: 900 × 700 px.</div>
+    <div class="field">
+      <label>Hero image</label>
+      <div class="image-field">
+        <img id="preview_editHeroImageUrl" src="${safe(currentImg || defaultImage)}" class="image-preview" onerror="this.src='${defaultImage}'">
+        <div class="image-field-actions">
+          <button type="button" class="btn outline" onclick="openImagePicker('editHeroImageUrl','preview_editHeroImageUrl')">⬆ Upload / Choose image</button>
+          <input type="text" id="editHeroImageUrl" value="${safe(currentImg)}" placeholder="Or paste image URL" oninput="$('preview_editHeroImageUrl').src=this.value">
+        </div>
+      </div>
+    </div>
+    <div class="editor-note">Recommended size: 900 × 700 px.</div>
     <button class="btn primary" onclick="applyHero()">Apply changes</button>
   `);
 }
@@ -1246,14 +1338,9 @@ async function applyHero() {
   data.hero.buttonColor = val('editHeroButtonColor') || data.bg;
   data.hero.fit = val('editHeroFit') || 'cover';
 
-  const file = $('editHeroFile')?.files[0];
-  if (file) {
-    const url = await uploadImageToR2(file);
-    if (url) data.hero.images = [url];
-  } else {
-    const urlFromInput = val('editHeroImageUrl').trim();
-    if (urlFromInput) data.hero.images = [urlFromInput];
-  }
+  const urlFromInput = val('editHeroImageUrl').trim();
+  if (urlFromInput) data.hero.images = [urlFromInput];
+
   render(); save(); closeModal(); notify('Hero section updated.');
 }
 
@@ -1343,9 +1430,7 @@ function applyNewCustomerPage() {
   if (!n) { notify('Enter a page name.'); return; }
   if (data.pages[n]) { notify('A page with that name already exists.'); return; }
   data.pages[n] = { enabled: true, content: '<h1>' + safe(n) + '</h1><p>Write your content here.</p>' };
-  save();
-  closeModal();
-  editFooter({ stopPropagation(){} });
+  save(); closeModal(); editFooter({ stopPropagation(){} });
   notify('Page created. Click ✎ Edit to add content.');
 }
 function applyFooter() {
@@ -1406,13 +1491,23 @@ function manageProducts(id) {
 }
 function productEditor(p, i) {
   return `<div class="card-edit" data-product="${i}">
-    <div style="display:flex;align-items:center;gap:10px"><img src="${safe(p.img)}"><b>Product ${i+1}</b>
-    <button class="btn light" style="margin-left:auto" onclick="this.closest('.card-edit').remove()">Remove</button></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <img id="thumb_pi${i}" src="${safe(p.img)}" onerror="this.src='https://placehold.co/500x400?text=Product'">
+      <b>Product ${i+1}</b>
+      <button class="btn light" style="margin-left:auto" onclick="this.closest('.card-edit').remove()">Remove</button>
+    </div>
     ${field('Product name','pn'+i,p.name)}
     ${field('Product price','pp'+i,p.price,'number')}
-    ${field('Image URL','pi'+i,p.img)}
-    ${imageLibraryPickerHTML('pi' + i, p.img)}
-    <div class="field"><label>Or upload a new image</label><input type="file" id="pf${i}" accept="image/*"></div>
+    <div class="field">
+      <label>Product image</label>
+      <div class="image-field">
+        <img id="preview_pi${i}" src="${safe(p.img)}" class="image-preview" onerror="this.src='https://placehold.co/500x400?text=Product'">
+        <div class="image-field-actions">
+          <button type="button" class="btn outline" onclick="openImagePicker('pi${i}','preview_pi${i}')">⬆ Upload / Choose image</button>
+          <input type="text" id="pi${i}" value="${safe(p.img)}" placeholder="Or paste image URL" oninput="$('preview_pi${i}').src=this.value;$('thumb_pi${i}').src=this.value">
+        </div>
+      </div>
+    </div>
   </div>`;
 }
 function newProductEditor() {
@@ -1427,10 +1522,8 @@ async function saveProducts(id) {
       const i = card.dataset.product;
       const name = $('pn'+i)?.value;
       const price = $('pp'+i)?.value;
-      let img = $('pi'+i)?.value;
+      const img = $('pi'+i)?.value || '';
       if (name === undefined) continue;
-      const file = $('pf'+i)?.files[0];
-      if (file) img = await uploadImageToR2(file);
       const existing = s.products.find(p => p.id === i);
       out.push({ id: existing?.id || 'p'+Date.now()+Math.random().toString(16).slice(2), name, price:+price||0, img });
     }
@@ -1799,7 +1892,6 @@ async function publish() {
         site_data: data,
         is_published: false
       }).select();
-
       if (res.error) {
         if (res.error.code === '23505') throw new Error('That subdomain is already taken. Try another.');
         throw new Error(res.error.message);
@@ -1811,7 +1903,6 @@ async function publish() {
         subdomain: slug,
         site_data: data
       }).eq('id', currentWebsiteId);
-
       if (res.error) {
         if (res.error.code === '23505') throw new Error('That subdomain is already taken. Try another.');
         throw new Error(res.error.message);
@@ -1819,7 +1910,6 @@ async function publish() {
     }
 
     setPublishProgress(30, 'Checking your account...');
-
     const { data: profile } = await supabaseClient
       .from('profiles').select('is_admin').eq('id', currentUser.id).maybeSingle();
 
@@ -1833,7 +1923,6 @@ async function publish() {
     }
 
     setPublishProgress(45, 'Checking payment history...');
-
     const { data: paidRows } = await supabaseClient
       .from('payments').select('id').eq('website_id', currentWebsiteId).eq('status', 'success').limit(1);
 
@@ -1894,10 +1983,8 @@ function openPaystack(websiteId) {
         attempts++;
         const pct = Math.min(95, 65 + attempts * 2);
         setPublishProgress(pct, `Confirming payment... (attempt ${attempts})`);
-
         const { data: site } = await supabaseClient
           .from('websites').select('is_published').eq('id', websiteId).maybeSingle();
-
         if (site?.is_published) {
           clearInterval(poll);
           setPublishProgress(100, 'Payment confirmed. Website is live!');
@@ -1920,7 +2007,34 @@ function openPaystack(websiteId) {
 }
 
 // ============================================================
-// 17. GO
+// 17. IMAGE PICKER FILE CHANGE HANDLER
+// ============================================================
+$('imagePickerFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const btn = $('imagePickerUploadBtn');
+  btn.disabled = true;
+  showUploadProgress(0, 'Uploading ' + file.name + '...');
+  const url = await uploadImageToR2(file, (pct) => {
+    showUploadProgress(pct, 'Uploading... ' + pct + '%');
+  });
+  btn.disabled = false;
+  if (url) {
+    showUploadProgress(100, 'Upload complete!');
+    setTimeout(() => {
+      hideUploadProgress();
+      renderPickerGrid();
+      pickImageUrl(url);
+    }, 350);
+  } else {
+    showUploadProgress(0, 'Upload failed. Try again.');
+    setTimeout(() => hideUploadProgress(), 2000);
+  }
+  e.target.value = '';
+});
+
+// ============================================================
+// 18. GO
 // ============================================================
 initEditor();
 </script>
