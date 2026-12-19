@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build - Template Gallery</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    .template-card:hover .overlay { opacity: 1; }
+    .template-card:hover img { transform: scale(1.05); }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    /* Extra visible red number in front of the name */
+    .tpl-number {
+        color: #dc2626;
+        font-weight: 900;
+        font-size: 1.35rem;
+        line-height: 1;
+        margin-right: 6px;
+        letter-spacing: -0.5px;
+    }
+</style>
+</head>
+<body class="min-h-screen text-gray-800 flex flex-col">
+
+    <!-- Top Navigation -->
+    <nav class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm">
+        <div class="flex items-center gap-4">
+            <a href="index.html" class="w-10 h-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:text-indigo-600 transition-colors" title="Back to Dashboard">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xl">B</div>
+                <h1 class="text-xl font-bold tracking-tight hidden sm:block">Build.</h1>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <span id="userName" class="text-sm font-medium text-gray-500 hidden sm:block">Loading...</span>
+            <div class="h-6 w-px bg-gray-200 hidden sm:block"></div>
+            <button onclick="logout()" class="text-sm text-red-500 font-medium hover:text-red-700 transition-colors flex items-center gap-1">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl mx-auto w-full px-6 py-10">
+        
+        <!-- Header & Search -->
+        <div class="mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+            <div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Template Gallery</h2>
+                <p class="text-gray-500 max-w-xl">Choose a professionally designed template. Search by template number (e.g. <b class="text-red-600">57</b>) or by name.</p>
+            </div>
+            
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <div class="relative flex-1 md:w-80">
+                    <i class="fa-solid fa-search absolute left-4 top-3.5 text-gray-400"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        onkeyup="filterTemplates()" 
+                        placeholder="Search by number (e.g. 57) or name..." 
+                        class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all bg-white shadow-sm"
+                    >
+                </div>
+                <button onclick="findByNumber()" title="Find template by number"
+                    class="h-[46px] px-4 rounded-xl bg-red-600 text-white font-black hover:bg-red-700 transition-colors shadow-sm whitespace-nowrap">
+                    # Find
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-32 text-center">
+            <div class="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
+                <i class="fa-solid fa-spinner fa-spin text-3xl text-indigo-600"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-1">Loading Templates</h3>
+            <p class="text-gray-500 text-sm">Fetching designs from the database...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-24 bg-white rounded-3xl border border-dashed border-gray-300 text-center">
+            <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300 text-3xl">
+                <i class="fa-regular fa-folder-open"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">No templates found</h3>
+            <p class="text-gray-500 text-sm max-w-sm mx-auto">We couldn't find any template matching your search. Try a template number like <b class="text-red-600">57</b> or clear the search.</p>
+            <button onclick="clearSearch()" class="mt-6 text-indigo-600 font-semibold hover:underline">Show all templates</button>
+        </div>
+
+        <!-- Templates Grid -->
+        <div id="templatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 hidden">
+            <!-- Template cards will be injected here by JavaScript -->
+        </div>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. SUPABASE CONFIGURATION
+        // ==========================================
+        const SUPABASE_URL = 'https://bogscqyixjlvlckdmhib.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aq3T09g8PmWX0d4RrVkx8A_LgqqmxNk';
+        
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let allTemplates = [];
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        // ==========================================
+        // 2. CHECK USER SESSION
+        // ==========================================
+        async function checkUser() {
+            const { data: { session }, error } = await supabaseClient.auth.getSession();
+            
+            if (error || !session) {
+                window.location.href = 'auth.html';
+                return;
+            }
+
+            const user = session.user;
+            const name = user.user_metadata?.surname || user.email || 'User';
+            document.getElementById('userName').textContent = `Welcome, ${name}`;
+
+            fetchTemplates();
+        }
+
+        // ==========================================
+        // 3. DERIVE TEMPLATE NUMBER
+        // ==========================================
+        function parseTemplateData(t) {
+            let d = t.template_data;
+            if (typeof d === 'string') {
+                try { d = JSON.parse(d); } catch (e) { d = null; }
+            }
+            return d || {};
+        }
+
+        function templateNumber(t, index) {
+            const d = parseTemplateData(t);
+            const candidates = [d.n, d.number, d.template_number, t.template_number, t.n, t.number];
+            for (const c of candidates) {
+                const num = Number(c);
+                if (Number.isFinite(num) && num > 0) return Math.round(num);
+            }
+            // fallback: digits in the name
+            const m = String(t.name || '').match(/\d+/);
+            if (m) {
+                const num = Number(m[0]);
+                if (num > 0) return num;
+            }
+            return index + 1;
+        }
+
+        // ==========================================
+        // 4. FETCH TEMPLATES FROM SUPABASE
+        // ==========================================
+        async function fetchTemplates() {
+            const { data: templates, error } = await supabaseClient
+                .from('templates')
+                .select('*');
+
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('flex');
+
+            if (error) {
+                console.error("Error fetching templates:", error);
+                document.getElementById('emptyState').classList.remove('hidden');
+                document.getElementById('emptyState').classList.add('flex');
+                return;
+            }
+
+            if (!templates || templates.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                document.getElementById('emptyState').classList.add('flex');
+                return;
+            }
+
+            // Attach a stable number to every template and sort 1 → 300
+            allTemplates = templates
+                .map((t, i) => ({ ...t, _num: templateNumber(t, i) }))
+                .sort((a, b) => a._num - b._num);
+
+            renderTemplates(allTemplates);
+        }
+
+        // ==========================================
+        // 5. RENDER TEMPLATES TO HTML
+        // ==========================================
+        function renderTemplates(templates) {
+            const grid = document.getElementById('templatesGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (templates.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+            grid.classList.remove('hidden');
+            grid.classList.add('animate-fade-in');
+
+            grid.innerHTML = templates.map(t => {
+                const num = t._num;
+                const name = escapeHtml(t.name || 'Untitled Template');
+                const category = escapeHtml(t.category || 'Template');
+
+                return `
+                <div class="template-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl border border-gray-100 group relative transition-all duration-300 flex flex-col">
+                    
+                    <!-- Image Container -->
+                    <div class="relative h-64 overflow-hidden bg-gray-100 shrink-0">
+                        <img 
+                            src="${escapeHtml(t.thumbnail_url || 'https://placehold.co/600x400?text=No+Preview')}" 
+                            alt="Template #${num}"
+                            class="w-full h-full object-cover transition-transform duration-700"
+                            onerror="this.src='https://placehold.co/600x400?text=Image+Not+Found'"
+                        >
+                        
+                        <!-- Red number badge (very visible) -->
+                        <div class="absolute top-3 left-3 z-10 bg-red-600 text-white text-sm font-black px-3 py-1 rounded-lg shadow-lg">
+                            #${num}
+                        </div>
+
+                        <!-- Hover Overlay -->
+                        <div class="overlay absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300 flex items-center justify-center backdrop-blur-sm">
+                            <button 
+                                onclick="startBuilding('${t.id}')" 
+                                class="bg-white text-gray-900 px-8 py-3 rounded-full font-bold shadow-xl transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 hover:bg-indigo-50 flex items-center gap-2"
+                            >
+                                <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Use Template #${num}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Details -->
+                    <div class="p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded uppercase tracking-widest">${category}</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 leading-tight">
+                                <span class="tpl-number">#${num}</span>${name}
+                            </h3>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t border-gray-50 flex justify-between items-center">
+                            <span class="text-sm text-gray-500 font-medium">Template #${num}</span>
+                            <div class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>`;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. SEARCH BY NUMBER OR NAME
+        // ==========================================
+        function filterTemplates() {
+            const raw = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            if (!raw) {
+                renderTemplates(allTemplates);
+                return;
+            }
+
+            const digits = raw.replace(/[^0-9]/g, '');
+
+            // If the user typed a number (e.g. "57", "#57", "template 57"),
+            // show that exact template first.
+            if (digits) {
+                const exactNum = Number(digits);
+                const exact = allTemplates.filter(t => t._num === exactNum);
+                if (exact.length) {
+                    renderTemplates(exact);
+                    return;
+                }
+            }
+
+            // Otherwise normal name / category / partial number search
+            const filtered = allTemplates.filter(t => {
+                const name = String(t.name || '').toLowerCase();
+                const cat = String(t.category || '').toLowerCase();
+                const num = String(t._num);
+                return name.includes(raw) || cat.includes(raw) || num === raw || num.includes(digits || raw);
+            });
+
+            renderTemplates(filtered);
+        }
+
+        function findByNumber() {
+            const input = prompt('Enter the template number you want (1–300):');
+            if (input === null) return;
+            const digits = String(input).replace(/[^0-9]/g, '');
+            if (!digits) { alert('Please enter a number.'); return; }
+
+            const num = Number(digits);
+            const exists = allTemplates.some(t => t._num === num);
+            if (!exists) {
+                alert(`No template found with number #${num}.`);
+                return;
+            }
+
+            document.getElementById('searchInput').value = digits;
+            filterTemplates();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            renderTemplates(allTemplates);
+        }
+
+        // ==========================================
+        // 7. START BUILDING (Redirect to Editor)
+        // ==========================================
+        function startBuilding(templateId) {
+            if (!templateId || templateId === 'undefined') {
+                alert("Error: Template ID is missing. Please refresh the page and try again.");
+                return;
+            }
+            window.location.href = `editor.html?template_id=${templateId}`;
+        }
+
+        // ==========================================
+        // 8. LOGOUT
+        // ==========================================
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'auth.html';
+        }
+
+        checkUser();
+    </script>
+</body>
+</html>

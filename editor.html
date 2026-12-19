@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SiteCraft Website Builder</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/aws4fetch@1.0.20/dist/aws4fetch.umd.js"></script>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Archivo+Black&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ================= GLOBAL EDITOR UI ================= */
+:root{--blue:#1769e8;--ink:#172033;--line:#e5e9f0;--muted:#718096}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:var(--ink);font-family:Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.topbar{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:19px;font-weight:900;display:flex;align-items:center;gap:8px}.brand span{color:var(--blue)}
+#autosaveStatus{font-size:11px;color:#94a3b8;font-weight:500}
+#autosaveStatus.saved{color:#16a34a}
+#autosaveStatus.error{color:#dc2626}
+.actions{display:flex;gap:7px;align-items:center}
+.btn{border:0;padding:11px 14px;border-radius:8px;font-size:12px;font-weight:800}
+.primary{background:var(--blue);color:white}.light{background:#eef1f6;color:#263348}.outline{background:white;border:1px solid var(--line)}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.editable{position:relative;cursor:pointer}
+.editable:hover{outline:2px dashed #f59e0b;outline-offset:-3px}
+.editable:hover:after{content:"✎ EDIT";position:absolute;top:7px;right:7px;background:#172033;color:white;padding:6px 9px;border-radius:5px;font-size:10px;z-index:4}
+body.preview-mode .editable:hover{outline:none}
+body.preview-mode .editable:hover:after{display:none}
+#backToEditor{display:none;position:fixed;top:15px;left:15px;z-index:9999;background:#1769e8;color:white;border:0;border-radius:9px;padding:12px 18px;font-weight:800;font-size:13px;box-shadow:0 4px 15px #0003;cursor:pointer}
+#pageView{display:none;background:white;max-width:1000px;min-height:75vh;margin:20px auto;padding:30px}
+.page-top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:15px}
+.page-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:25px}
+.modal-back{display:none;position:fixed;inset:0;background:#10182888;z-index:100;align-items:center;justify-content:center;padding:12px}
+.modal-back.show{display:flex}
+.modal{background:white;border-radius:14px;width:min(700px,100%);max-height:92vh;overflow:auto}
+.modal-head{position:sticky;top:0;background:white;padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;z-index:5}
+.modal-head h2{font-size:17px;margin:0}
+.close{border:0;border-radius:50%;width:33px;height:33px;font-size:20px;background:#eef1f5}
+.modal-body{padding:20px}
+.field{margin-bottom:16px}
+.field label{font-size:12px;font-weight:800;display:block;margin-bottom:7px}
+.field input:not([type=checkbox]):not([type=radio]):not([type=color]),.field select,.field textarea{width:100%;padding:11px;border:1px solid #dce1e9;border-radius:8px;background:white}
+.field textarea{min-height:90px;resize:vertical}
+.field input[type=color]{width:65px;height:38px;border:0;cursor:pointer}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:8px;margin:7px 0;font-size:13px}
+.choice input{width:auto}
+.choice .choice-help{margin-left:auto;flex-shrink:0}
+.color-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:10px 0}
+.swatch{height:34px;border-radius:7px;border:2px solid white;outline:1px solid #ddd}
+.gradient-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gradient{height:45px;border-radius:7px;border:2px solid white;outline:1px solid #ddd}
+.card-edit{border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:12px}
+.card-edit img{width:55px;height:55px;object-fit:cover;border-radius:7px}
+.editor-note{font-size:12px;color:#718096;line-height:1.6;margin-bottom:12px}
+.social-row{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;margin:10px 0}
+.social-row input{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px}
+.cart-row{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.cart-row img{width:65px;height:65px;object-fit:cover;border-radius:7px}
+.cart-row div{flex:1;min-width:0}
+.cart-row p{margin:5px 0}
+.cart-qty{display:flex;align-items:center;gap:9px}
+.cart-qty button{border:0;background:#1769e8;color:white;width:29px;height:29px;border-radius:6px;font-weight:bold;font-size:18px}
+.cart-remove{border:0;background:#fee2e2;color:#b91c1c;padding:7px;border-radius:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#172033;color:white;padding:12px 17px;border-radius:9px;z-index:300;display:none;font-size:13px;max-width:90%;text-align:center}
+.toast.show{display:block}
+.help-popup{display:none;position:fixed;z-index:400;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,90vw);background:white;border-radius:13px;padding:22px;box-shadow:0 15px 60px #0005}
+.help-popup.show{display:block}
+.help-popup h3{margin:0 0 10px;font-size:17px}
+.help-popup p{font-size:13px;line-height:1.7;color:#536174}
+.help-popup button{margin-top:10px}
+.info-btn{border:0;background:#eaf1ff;color:#1769e8;border-radius:50%;width:21px;height:21px;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:5px}
+.field label .info-btn{float:right}
+.empty{padding:35px;text-align:center;color:#718096}
+#customerLinks:empty{display:none}
+
+/* ================= IMAGE FIELD + PICKER ================= */
+.image-field{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#f8fafc}
+.image-preview{width:100%;max-height:180px;object-fit:cover;border-radius:8px;background:#e5e9f0;display:block}
+.image-field-actions{display:flex;flex-direction:column;gap:6px}
+.image-field-actions input{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.image-picker-overlay{position:fixed;inset:0;background:#101828cc;backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:14px}
+.image-picker-overlay.show{display:flex}
+.image-picker{background:#fff;border-radius:16px;width:min(620px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #0005}
+.image-picker-head{position:sticky;top:0;background:#fff;padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;z-index:2}
+.image-picker-head h3{margin:0;font-size:17px}
+.image-picker-body{padding:16px 18px 20px}
+.image-picker-upload{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.upload-progress-wrap{display:flex;align-items:center;gap:10px}
+.upload-progress-wrap.hidden{display:none}
+.upload-progress-bar{flex:1;height:12px;background:#e8edf5;border-radius:99px;overflow:hidden}
+.upload-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#1769e8,#22c55e);transition:width .2s}
+.upload-status{font-size:12px;color:#5b6b82}
+.image-picker-url{display:flex;gap:8px;margin-bottom:16px}
+.image-picker-url input{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px}
+.image-picker-recent-label{font-size:12px;font-weight:800;color:#5b6b82;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.image-picker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.image-picker-grid .lib-img{aspect-ratio:1;border-radius:8px;border:2px solid transparent;overflow:hidden;position:relative;background:#e5e9f0;cursor:pointer;padding:0;display:block}
+.image-picker-grid .lib-img img{width:100%;height:100%;object-fit:cover;display:block}
+.image-picker-grid .lib-img:hover{border-color:#94a3b8}
+.image-picker-grid .lib-img-x{position:absolute;top:3px;right:3px;width:22px;height:22px;border:0;border-radius:50%;background:#dc2626;color:#fff;font-weight:bold;font-size:14px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:Arial,sans-serif}
+.image-picker-grid .lib-img:hover .lib-img-x{display:flex}
+.hero-img-inline{flex-basis:100%;width:100%;margin-top:18px;border-radius:10px;overflow:hidden;max-height:280px}
+.hero-img-inline img{width:100%;height:280px;object-fit:cover;display:block}
+.batch2 .mast,.batch3 .intro{flex-wrap:wrap}
+
+/* ================= PUBLISH PROGRESS MODAL ================= */
+.publish-overlay{position:fixed;inset:0;background:#101828d9;backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.publish-overlay.show{display:flex}
+.publish-box{background:#fff;border-radius:18px;width:min(420px,100%);padding:28px 24px;text-align:center;box-shadow:0 20px 60px #0004}
+.publish-box h3{margin:0 0 6px;font-size:18px;color:#172033}
+.publish-box p{margin:0;color:#5b6b82;font-size:13px;line-height:1.6;min-height:20px}
+.publish-bar{height:14px;border-radius:99px;background:#e8edf5;overflow:hidden;margin:18px 0 10px}
+.publish-bar-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#1769e8,#22c55e);transition:width .35s ease}
+.publish-pct{font-size:13px;font-weight:900;color:#1769e8}
+.publish-spinner{width:48px;height:48px;border-radius:50%;border:4px solid #e8edf5;border-top-color:#1769e8;animation:publishSpin .8s linear infinite;margin:0 auto 14px}
+@keyframes publishSpin{to{transform:rotate(360deg)}}
+.publish-box.done .publish-spinner{display:none}
+.publish-box.done .publish-pct{color:#16a34a}
+
+/* ================= STORE ROOT ================= */
+.store{background:var(--bg);color:var(--ink);min-height:100vh;overflow:hidden;max-width:1250px;margin:22px auto;box-shadow:0 10px 35px #17203312;position:relative}
+body.preview-mode .store{max-width:100%;margin:0 auto;box-shadow:none}
+.store img{width:100%;height:100%;object-fit:cover;display:block}
+.store a{color:inherit;text-decoration:none}
+
+/* ================= BATCH 1 (l-*) ================= */
+.batch1{font-family:'DM Sans',sans-serif;--bg:#f2eee5;--ink:#25251f;--accent:#9c8060}
+.batch1 .head{padding:24px 5%;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
+.batch1 .logo{font:600 25px 'Playfair Display';letter-spacing:2px}
+.batch1 .nav{display:flex;gap:24px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.batch1 .tools{font-size:11px;letter-spacing:1px}
+.batch1 .hero{position:relative;overflow:hidden;margin:0}
+.batch1 .hero h1{font:400 clamp(44px,7vw,94px)/.98 'Playfair Display';letter-spacing:-2px;margin:18px 0}
+.batch1 .hero p{font-size:13px;line-height:1.9;max-width:390px;opacity:.75}
+.batch1 .eyebrow{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);font-weight:700}
+.batch1 .cta{display:inline-block;margin-top:19px;padding:13px 20px;background:var(--ink);color:var(--bg);font-size:9px;letter-spacing:2px;text-transform:uppercase}
+.batch1 .section{padding:65px 6%}
+.batch1 .section h2{font:400 clamp(28px,4vw,48px) 'Playfair Display';margin:0 0 14px}
+.batch1 .muted{font-size:12px;line-height:1.9;opacity:.65;max-width:560px}
+.batch1 .products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.batch1 .product{min-width:0;background:color-mix(in srgb,var(--bg) 88%,white);padding:10px;position:relative}
+.batch1 .product img{height:260px;object-fit:cover;width:100%}
+.batch1 .product h3{font:600 14px 'DM Sans',sans-serif;margin:13px 2px 5px}
+.batch1 .product .price{font-size:13px;font-weight:800;opacity:1;margin:5px 2px 12px}
+.batch1 .product-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.batch1 .product-actions button{border:1px solid var(--ink);padding:11px 5px;font-size:9px;font-weight:800;letter-spacing:.5px;cursor:pointer;background:transparent;color:var(--ink)}
+.batch1 .product-actions .buy{background:var(--ink);color:var(--bg)}
+.batch1 .shop-heading{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap}
+.batch1 .shop-heading a{font-size:10px;font-weight:800;letter-spacing:1px;border-bottom:1px solid var(--ink);padding-bottom:5px}
+.batch1 .story{display:grid;grid-template-columns:1fr 1fr;align-items:center;background:color-mix(in srgb,var(--accent) 13%,var(--bg))}
+.batch1 .story img{height:410px;width:100%}
+.batch1 .story-copy{padding:8%}
+.batch1 .story-copy h2{font:400 clamp(30px,4vw,52px)/1.1 'Playfair Display'}
+.batch1 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.batch1 .tile{position:relative;min-height:250px;overflow:hidden}
+.batch1 .tile img{position:absolute;inset:0}
+.batch1 .tile span{position:absolute;left:18px;bottom:18px;color:white;font:24px 'Playfair Display';text-shadow:0 1px 8px #0008}
+.batch1 .footer{padding:45px 6%;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap;position:relative}
+.batch1 .footer p{font-size:11px;line-height:2;opacity:.65}
+.batch1 .footer strong{font:25px 'Playfair Display'}
+.batch1 .promo{margin:0 6% 65px;padding:35px 5%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.batch1 .promo h2{font:400 clamp(25px,4vw,42px) 'Playfair Display';margin:0}
+.batch1 .promo a{background:white;color:#222;padding:13px 18px;font-size:10px;font-weight:800;white-space:nowrap}
+/* Batch 1 layouts */
+.l-split .hero{display:grid;grid-template-columns:44% 56%;min-height:590px;padding:45px 5%;align-items:center}.l-split .copy{padding:35px}.l-split .visual{height:510px}
+.l-center .hero{text-align:center;padding:90px 12% 75px}.l-center .visual{height:390px;margin:35px auto 0;max-width:900px}.l-center .hero p{margin:auto}
+.l-full .hero{height:650px;color:white}.l-full .visual{position:absolute;inset:0}.l-full .visual:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0009,#0001)}.l-full .copy{position:relative;padding:100px 9%;max-width:700px}.l-full .eyebrow{color:#fff}.l-full .cta{background:white;color:#222}
+.l-sidebar .hero{display:grid;grid-template-columns:220px 1fr;min-height:570px}.l-sidebar .copy{padding:50px 28px;display:flex;flex-direction:column;justify-content:center}.l-sidebar .visual{height:570px}
+.l-arch .hero{padding:45px 8%;text-align:center}.l-arch .visual{height:500px;max-width:850px;margin:35px auto 0;border-radius:420px 420px 12px 12px;overflow:hidden}
+.l-collage .hero{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:28px;min-height:600px}.l-collage .copy{align-self:center;padding:25px}.l-collage .visual{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}.l-collage .visual img:first-child{grid-row:span 2}
+.l-overlap .hero{min-height:600px;padding:55px 7%}.l-overlap .visual{width:68%;height:500px;margin-left:auto}.l-overlap .copy{position:absolute;z-index:2;top:25%;left:7%;width:43%;padding:30px;background:var(--bg)}
+.l-editorial .hero{display:grid;grid-template-columns:1fr 1fr;min-height:620px}.l-editorial .visual{height:620px;order:0}.l-editorial .copy{padding:9%}
+.l-stack .hero{padding:35px 5%}.l-stack .copy{max-width:760px;margin:0 auto 30px;text-align:center}.l-stack .visual{height:430px}
+.l-grid .hero{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:25px 5%}.l-grid .copy{padding:40px 5%;align-self:center}.l-grid .visual{height:510px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.l-grid .visual img:first-child{grid-column:span 2}
+.l-portrait .hero{display:grid;grid-template-columns:1fr 40%;padding:65px 8%;align-items:center}.l-portrait .copy{padding-right:40px}.l-portrait .visual{height:540px;width:100%;border-radius:220px 220px 0 0;overflow:hidden}
+.l-banner .hero{display:flex;align-items:center;min-height:480px;background:var(--accent);color:white}.l-banner .copy{padding:70px 9%;width:58%}.l-banner .visual{height:480px;width:42%}.l-banner .eyebrow{color:white}.l-banner .cta{background:white;color:#222}
+.l-asym .hero{display:grid;grid-template-columns:56% 44%;min-height:610px;align-items:center;padding:35px 5%}.l-asym .visual{height:490px;width:88%;margin-left:auto}.l-asym .copy{grid-column:1;grid-row:1;padding:30px 10% 30px 0}
+.l-frame .hero{padding:35px 7%;text-align:center}.l-frame .visual{height:480px;border:12px solid var(--accent);padding:10px;max-width:900px;margin:25px auto}.l-frame .visual img{border:1px solid var(--ink)}
+.l-type .hero{min-height:540px;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:55px 7%}.l-type .copy{grid-column:1/-1;grid-row:1;z-index:2;pointer-events:none}.l-type h1{font:800 clamp(65px,12vw,150px)/.8 'Space Grotesk';text-transform:uppercase;max-width:950px}.l-type .visual{grid-column:2;grid-row:1;height:430px;width:75%;margin-left:auto;opacity:.85}
+.l-sideways .hero{display:grid;grid-template-columns:34% 66%;min-height:600px;padding:30px 4%;align-items:center}.l-sideways .copy{writing-mode:horizontal-tb;padding:30px}.l-sideways .visual{height:540px}
+.l-window .hero{padding:50px 8%;display:grid;grid-template-columns:1fr 1fr;align-items:center}.l-window .visual{height:480px;clip-path:ellipse(48% 50% at 50% 50%)}
+.l-diagonal .hero{display:grid;grid-template-columns:1fr 1fr;min-height:580px;align-items:center;padding:45px 6%;background:linear-gradient(125deg,var(--bg) 0 55%,color-mix(in srgb,var(--accent) 30%,var(--bg)) 55%)}.l-diagonal .copy{padding:20px}.l-diagonal .visual{height:470px;transform:rotate(2deg)}
+.l-minimal .hero{padding:110px 12% 80px;display:grid;grid-template-columns:1fr 1fr;align-items:end}.l-minimal .copy{padding:20px 30px 20px 0}.l-minimal .visual{height:360px}
+.l-immersive .hero{height:720px;display:flex;align-items:end;color:white}.l-immersive .visual{position:absolute;inset:0}.l-immersive .visual:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#000b,transparent 75%)}.l-immersive .copy{position:relative;padding:70px 8%;z-index:1}.l-immersive .eyebrow{color:white}.l-immersive .cta{background:white;color:#222}
+/* Batch 1 shop-v variants */
+.shop-v0 .product{padding:0;background:transparent}.shop-v0 .product img{height:290px}
+.shop-v1{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}.shop-v1 .product{padding:0;background:transparent}.shop-v1 .product img{height:310px}
+.shop-v2 .products{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.shop-v2 .product{display:grid;grid-template-columns:42% 1fr;column-gap:14px;align-items:center;padding:12px;background:color-mix(in srgb,var(--ink) 5%,var(--bg))}.shop-v2 .product img{grid-row:span 3;height:150px}.shop-v2 .product h3{align-self:end}
+.shop-v3{background:var(--ink);color:var(--bg)}.shop-v3 .product{background:color-mix(in srgb,var(--bg) 9%,var(--ink))}.shop-v3 .product img{height:270px}
+.shop-v4 .products{grid-template-columns:1.35fr 1fr 1fr 1fr;gap:13px}.shop-v4 .product:first-child img{height:360px}.shop-v4 .product img{height:245px}.shop-v4 .product{padding:0;background:transparent}
+.shop-v5 .products{display:flex;overflow-x:auto;gap:16px;padding:3px 2px 18px}.shop-v5 .product{flex:0 0 245px}.shop-v5 .product img{height:285px}
+.shop-v6 .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 18px}.shop-v6 .product{padding:0;background:transparent}.shop-v6 .product img{height:360px}.shop-v6 .product:nth-child(even){margin-top:38px}
+.shop-v7 .products{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.shop-v7 .product{padding:7px;background:color-mix(in srgb,var(--accent) 18%,var(--bg))}.shop-v7 .product img{height:220px}
+
+/* ================= BATCH 2 (arch*) ================= */
+.batch2{font-family:'DM Sans',sans-serif;--bg:#eee;--ink:#222;--accent:#888}
+.batch2 .utility{height:29px;background:var(--ink);color:var(--bg);font:9px 'IBM Plex Mono';letter-spacing:1px;display:flex;justify-content:space-between;align-items:center;padding:0 4%}
+.batch2 .head{padding:22px 4%;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid color-mix(in srgb,var(--ink) 22%,transparent);position:relative}
+.batch2 .logo{font:800 25px 'Space Grotesk';letter-spacing:-1px}
+.batch2 .nav{display:flex;gap:22px;font-size:10px;text-transform:uppercase;letter-spacing:1px}
+.batch2 .tools{font-size:10px;font-weight:700}
+.batch2 .mast{padding:35px 4% 25px;display:flex;justify-content:space-between;align-items:end;gap:20px}
+.batch2 .mast h1{font:700 clamp(35px,6vw,76px)/.9 'Space Grotesk';letter-spacing:-3px;margin:8px 0;max-width:800px}
+.batch2 .mast p{font-size:12px;max-width:280px;line-height:1.6}
+.batch2 .eyebrow{font:10px 'IBM Plex Mono';letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+.batch2 .shop{padding:28px 4% 55px}
+.batch2 .shophead{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid color-mix(in srgb,var(--ink) 35%,transparent);padding-bottom:12px;margin-bottom:20px}
+.batch2 .shophead h2{font:600 clamp(23px,3vw,38px)/1 'Space Grotesk';letter-spacing:-1px;margin:5px 0}
+.batch2 .shophead a{font:10px 'IBM Plex Mono';letter-spacing:1px}
+.batch2 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.batch2 .item{min-width:0;position:relative}
+.batch2 .item .pic{height:260px;background:#ddd;overflow:hidden;position:relative}
+.batch2 .item .pic img{transition:transform .4s}
+.batch2 .item:hover .pic img{transform:scale(1.04)}
+.batch2 .item h3{font:600 13px 'Space Grotesk';margin:11px 0 4px}
+.batch2 .price{font:11px 'IBM Plex Mono';margin:0 0 10px}
+.batch2 .actions{display:flex;gap:6px}
+.batch2 .actions button{border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:9px;font-weight:700;letter-spacing:.5px;padding:9px 10px;flex:1}
+.batch2 .actions .buy{background:var(--ink);color:var(--bg)}
+.batch2 .tag{position:absolute;top:9px;left:9px;background:var(--bg);color:var(--ink);font:9px 'IBM Plex Mono';padding:6px 8px}
+.batch2 .feature{margin:10px 4% 50px;background:var(--accent);color:var(--bg);padding:35px 4%;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.batch2 .feature h2{font:600 clamp(25px,4vw,48px)/1 'Space Grotesk';margin:0}
+.batch2 .feature a{border:1px solid currentColor;padding:12px 16px;font-size:9px;white-space:nowrap}
+.batch2 .footer{background:var(--ink);color:var(--bg);padding:38px 4%;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;position:relative}
+.batch2 .footer b{font:700 22px 'Space Grotesk'}
+.batch2 .footer p{font-size:10px;line-height:1.8;opacity:.65}
+/* Batch 2 layouts */
+.arch0 .head{border:0}.arch0 .mast{background:var(--ink);color:var(--bg);padding-top:55px;padding-bottom:55px}.arch0 .cards{grid-template-columns:repeat(4,1fr)}.arch0 .item:nth-child(4n+2){margin-top:35px}.arch0 .item .pic{height:310px}
+.arch1 .head{display:grid;grid-template-columns:1fr auto 1fr}.arch1 .logo{grid-column:2;grid-row:1}.arch1 .nav{grid-column:1;grid-row:1}.arch1 .tools{grid-column:3;grid-row:1;text-align:right}.arch1 .mast{display:block;text-align:center;padding:45px 10%}.arch1 .mast h1{margin:12px auto}.arch1 .mast p{margin:10px auto}.arch1 .cards{grid-template-columns:repeat(3,1fr);gap:24px}.arch1 .item .pic{height:360px}.arch1 .shop:nth-of-type(2) .cards{grid-template-columns:repeat(6,1fr);gap:10px}.arch1 .shop:nth-of-type(2) .pic{height:170px}
+.arch2 .head{background:var(--accent);color:var(--bg);border:0}.arch2 .mast{padding:0 4% 30px;display:grid;grid-template-columns:1fr 1fr;align-items:stretch}.arch2 .mast h1{font-size:clamp(45px,8vw,105px);max-width:600px}.arch2 .mast p{align-self:end}.arch2 .cards{grid-template-columns:repeat(2,1fr);gap:28px}.arch2 .item .pic{height:clamp(260px,42vw,530px)}.arch2 .item:nth-child(even){margin-top:65px}
+.arch3 .head{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding-left:13%;gap:12px}.arch3 .logo{font-size:32px}.arch3 .nav{flex-wrap:wrap}.arch3 .mast{padding:28px 4% 10px}.arch3 .mast h1{font-size:clamp(32px,5vw,62px);max-width:500px}.arch3 .shop{display:grid;grid-template-columns:100px 1fr;gap:15px}.arch3 .shophead{grid-column:1;display:block;border:0;writing-mode:vertical-rl;transform:rotate(180deg);align-self:start}.arch3 .cards{grid-column:2;grid-template-columns:repeat(3,1fr)}.arch3 .item .pic{height:270px}
+.arch4 .utility{justify-content:center}.arch4 .head{justify-content:center;flex-direction:column}.arch4 .mast{padding:20px 4%;display:block}.arch4 .mast h1{font:700 clamp(60px,13vw,170px)/.78 'Space Grotesk';letter-spacing:-.08em;text-transform:uppercase;max-width:none}.arch4 .mast p{margin-left:auto}.arch4 .shop{padding-top:18px}.arch4 .cards{grid-template-columns:repeat(4,1fr);gap:7px}.arch4 .item .pic{height:220px}.arch4 .item h3,.arch4 .price{font-size:10px}
+.arch5 .head{padding:12px 4%;border-bottom:4px solid var(--ink)}.arch5 .logo{font-size:19px}.arch5 .mast{display:block;padding:24px 4% 5px}.arch5 .mast h1{font:500 clamp(40px,7vw,85px) 'Playfair Display';letter-spacing:-2px}.arch5 .shop{padding:15px 4% 30px}.arch5 .shophead{border:0}.arch5 .cards{display:flex;overflow-x:auto;gap:13px;padding-bottom:14px}.arch5 .item{flex:0 0 250px}.arch5 .item .pic{height:320px}
+.arch6 .head{padding:25px 4%;border-bottom:0}.arch6 .mast{padding:10px 4% 35px;display:block}.arch6 .mast h1{font:500 clamp(42px,7vw,88px) 'Playfair Display';letter-spacing:-2px}.arch6 .shop{padding:0 4% 48px}.arch6 .shophead{border-bottom:2px solid var(--ink)}.arch6 .cards{grid-template-columns:repeat(4,1fr);gap:0}.arch6 .item{padding:0 10px 22px;border-right:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}.arch6 .item .pic{height:230px}.arch6 .item:nth-child(4n){border-right:0}.arch6 .item h3{font-size:12px}
+.arch7 .head{background:var(--ink);color:var(--bg);border:0}.arch7 .mast{padding:35px 4% 25px;display:flex;align-items:center}.arch7 .mast h1{font:700 clamp(34px,6vw,75px) 'Space Grotesk';max-width:55%}.arch7 .cards{grid-template-columns:repeat(4,1fr)}.arch7 .item .pic{height:290px}.arch7 .item:nth-child(odd) .pic{clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}
+.arch8 .head{border-bottom:0;padding-bottom:8px}.arch8 .mast{padding:0 4% 35px;display:grid;grid-template-columns:160px 1fr 220px;align-items:end}.arch8 .mast h1{font:500 clamp(36px,6vw,76px) 'Playfair Display';letter-spacing:-2px}.arch8 .shop{display:grid;grid-template-columns:1fr 3fr;gap:22px}.arch8 .shophead{display:block;border:0;align-self:start;position:sticky;top:80px}.arch8 .cards{grid-template-columns:repeat(3,1fr)}.arch8 .item .pic{height:300px}.arch8 .shop:nth-of-type(2){background:color-mix(in srgb,var(--accent) 14%,var(--bg))}.arch8 .shop:nth-of-type(2) .cards{grid-template-columns:repeat(4,1fr)}.arch8 .shop:nth-of-type(2) .pic{height:220px}
+.arch9 .utility{background:var(--accent);color:var(--ink)}.arch9 .head{padding:30px 4%;display:grid;grid-template-columns:1fr 2fr 1fr}.arch9 .nav{justify-content:center}.arch9 .tools{text-align:right}.arch9 .mast{padding:25px 4% 40px;display:grid;grid-template-columns:1fr 1fr;align-items:center}.arch9 .mast h1{font:700 clamp(42px,7vw,92px) 'Space Grotesk';text-transform:uppercase}.arch9 .cards{grid-template-columns:repeat(4,1fr);gap:18px}.arch9 .item .pic{height:260px;border-radius:100px 100px 3px 3px;overflow:hidden}.arch9 .item:nth-child(2n) .pic{border-radius:3px 3px 100px 100px}.arch9 .feature{border-radius:100px 4px 100px 4px}
+
+/* ================= BATCH 3 (layout*) ================= */
+.batch3{font-family:Manrope, sans-serif;--bg:#eee;--ink:#222;--accent:#888}
+.batch3 .ticker{background:var(--ink);color:var(--bg);padding:9px 4%;font:10px 'DM Mono';letter-spacing:1.5px;display:flex;justify-content:space-between}
+.batch3 .masthead{padding:24px 4%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);position:relative}
+.batch3 .brand{font:24px 'Archivo Black';letter-spacing:-1.5px}
+.batch3 .nav{display:flex;gap:20px;font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:1px}
+.batch3 .bag{text-align:right;font:11px 'DM Mono'}
+.batch3 .intro{padding:38px 4% 28px;display:flex;align-items:end;justify-content:space-between;gap:20px}
+.batch3 .intro h1{font:500 clamp(36px,7vw,90px)/.92 Fraunces,serif;max-width:760px;letter-spacing:-2px;margin:9px 0}
+.batch3 .intro p{max-width:220px;font-size:11px;line-height:1.7}
+.batch3 .kicker{font:10px 'DM Mono';letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+.batch3 .products{padding:26px 4% 52px}
+.batch3 .sectiontop{display:flex;align-items:end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px}
+.batch3 .sectiontop h2{font:700 clamp(22px,3vw,36px) Manrope;margin:5px 0 0;letter-spacing:-1.5px}
+.batch3 .sectiontop span:last-child{font:10px 'DM Mono';letter-spacing:1px}
+.batch3 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 12px}
+.batch3 .product{min-width:0}
+.batch3 .photo{height:265px;position:relative;overflow:hidden;background:#ddd}
+.batch3 .photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.batch3 .product:hover img{transform:scale(1.05)}
+.batch3 .flag{position:absolute;top:9px;left:9px;background:var(--accent);color:var(--ink);font:9px 'DM Mono';padding:6px 8px}
+.batch3 .product h3{font-size:12px;margin:10px 0 4px;font-weight:800}
+.batch3 .price{font:11px 'DM Mono';margin:0 0 10px}
+.batch3 .buttons{display:flex;gap:5px}
+.batch3 .buttons button{flex:1;padding:10px 5px;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.5px}
+.batch3 .buttons .buy{background:var(--ink);color:var(--bg)}
+.batch3 .promo{margin:0 4% 50px;padding:35px 4%;background:var(--accent);color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:20px}
+.batch3 .promo h2{font:500 clamp(25px,4vw,50px) Fraunces;margin:0}
+.batch3 .promo a{font:10px 'DM Mono';border:1px solid currentColor;padding:13px 17px}
+.batch3 .footer{background:var(--ink);color:var(--bg);padding:38px 4%;display:grid;grid-template-columns:2fr 1fr 1fr;gap:20px;position:relative}
+.batch3 .footer b{font:20px 'Archivo Black'}
+.batch3 .footer p{font-size:10px;line-height:2;opacity:.7}
+/* Batch 3 layouts */
+.layout0 .masthead{grid-template-columns:1fr auto}.layout0 .nav{grid-column:1/-1;grid-row:2;padding-top:16px;border-top:1px solid #777;margin-top:16px}.layout0 .intro{background:var(--accent);color:var(--ink);padding-top:55px;padding-bottom:55px}.layout0 .grid{grid-template-columns:repeat(3,1fr);gap:22px}.layout0 .photo{height:350px}.layout0 .product:nth-child(3n+2){margin-top:45px}
+.layout1 .masthead{grid-template-columns:auto 1fr auto}.layout1 .brand{font:600 24px Fraunces}.layout1 .nav{justify-content:center}.layout1 .intro{display:block;text-align:center;padding:60px 15%}.layout1 .intro h1{margin:10px auto}.layout1 .intro p{margin:15px auto;max-width:430px}.layout1 .grid{grid-template-columns:repeat(5,1fr);gap:9px}.layout1 .photo{height:205px}
+.layout2 .ticker{background:var(--accent);color:var(--ink)}.layout2 .masthead{border:0}.layout2 .intro{display:grid;grid-template-columns:1.2fr .8fr;align-items:center}.layout2 .intro h1{font:800 clamp(40px,8vw,105px)/.83 'Archivo Black';text-transform:uppercase;letter-spacing:-4px}.layout2 .grid{grid-template-columns:repeat(2,1fr);gap:30px 20px}.layout2 .photo{height:clamp(300px,48vw,570px)}.layout2 .product:nth-child(even){padding-top:75px}
+.layout3 .masthead{display:flex;justify-content:space-between}.layout3 .nav{display:none}.layout3 .intro{padding:22px 4%;border-bottom:1px solid var(--ink)}.layout3 .intro h1{font:700 clamp(30px,5vw,58px) Manrope}.layout3 .products{display:grid;grid-template-columns:170px 1fr;gap:24px}.layout3 .sectiontop{display:block;border:0;writing-mode:vertical-rl;transform:rotate(180deg);align-self:start;position:sticky;top:75px}.layout3 .grid{grid-template-columns:repeat(3,1fr)}.layout3 .photo{height:300px}
+.layout4 .masthead{background:var(--ink);color:var(--bg);border:0}.layout4 .intro{display:block;padding-top:20px}.layout4 .intro h1{font:800 clamp(55px,12vw,150px)/.82 'Archivo Black';letter-spacing:-.08em;text-transform:uppercase;max-width:none}.layout4 .intro p{margin-left:auto}.layout4 .grid{grid-template-columns:repeat(4,1fr);gap:5px}.layout4 .photo{height:220px}.layout4 .product h3,.layout4 .price{font-size:10px}
+.layout5 .masthead{display:grid;grid-template-columns:1fr 1fr 1fr}.layout5 .brand{font-size:18px}.layout5 .nav{justify-content:center;flex-wrap:wrap}.layout5 .intro{display:grid;grid-template-columns:100px 1fr 180px;align-items:end}.layout5 .intro h1{font:500 clamp(34px,6vw,75px) Fraunces}.layout5 .grid{display:flex;overflow-x:auto;gap:14px;padding-bottom:14px}.layout5 .product{flex:0 0 245px}.layout5 .photo{height:320px}
+.layout6 .masthead{padding:16px 4%;border-bottom:4px solid var(--ink)}.layout6 .brand{font-size:19px}.layout6 .intro{display:block}.layout6 .intro h1{font:500 clamp(38px,7vw,85px) Fraunces}.layout6 .products{padding-top:10px}.layout6 .grid{grid-template-columns:repeat(4,1fr);gap:0}.layout6 .product{padding:0 9px 22px;border-right:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}.layout6 .product:nth-child(4n){border-right:0}.layout6 .photo{height:230px}
+.layout7 .masthead{background:var(--accent);color:var(--ink);border:0}.layout7 .intro{display:flex;align-items:center}.layout7 .grid{grid-template-columns:repeat(3,1fr);gap:24px}.layout7 .photo{height:330px;clip-path:polygon(0 0,100% 0,100% 94%,0 100%)}.layout7 .product:nth-child(3n+2) .photo{clip-path:polygon(0 6%,100% 0,100% 100%,0 94%)}
+.layout8 .masthead{grid-template-columns:1fr auto}.layout8 .nav{grid-row:2;grid-column:1/-1;padding-top:12px}.layout8 .intro{display:grid;grid-template-columns:1fr 1fr}.layout8 .intro h1{font:500 clamp(38px,7vw,90px) Fraunces}.layout8 .products{display:grid;grid-template-columns:230px 1fr;gap:20px}.layout8 .sectiontop{display:block;border:0;position:sticky;top:80px;align-self:start}.layout8 .sectiontop h2{font:800 38px 'Archivo Black';text-transform:uppercase}.layout8 .grid{grid-template-columns:repeat(3,1fr)}.layout8 .photo{height:280px}
+.layout9 .masthead{display:flex;flex-direction:column;align-items:flex-start;gap:15px}.layout9 .nav{order:3;flex-wrap:wrap}.layout9 .intro{background:var(--ink);color:var(--bg);padding:50px 4%}.layout9 .intro h1{font:500 clamp(40px,7vw,90px) Fraunces}.layout9 .grid{grid-template-columns:repeat(4,1fr);gap:18px}.layout9 .photo{height:260px;border-radius:100px 100px 4px 4px}.layout9 .product:nth-child(2n) .photo{border-radius:4px 4px 100px 100px}.layout9 .promo{border-radius:90px 4px 90px 4px}
+
+/* ================= RESPONSIVE ================= */
+@media(max-width:760px){
+ .batch1 .nav,.batch2 .nav,.batch3 .nav{display:none}
+ .batch1 .products,.batch2 .cards,.batch3 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .l-split .hero,.l-editorial .hero,.l-grid .hero,.l-window .hero,.l-diagonal .hero,.l-minimal .hero,.l-sidebar .hero,.l-portrait .hero,.l-asym .hero,.l-sideways .hero,.l-collage .hero{display:flex;flex-direction:column;padding:25px 5%;gap:20px}
+ .l-split .visual,.l-editorial .visual,.l-grid .visual,.l-window .visual,.l-diagonal .visual,.l-minimal .visual,.l-sidebar .visual,.l-portrait .visual,.l-asym .visual,.l-sideways .visual,.l-collage .visual{height:350px;width:100%}
+ .l-overlap .copy{position:relative;left:0;top:0;width:100%}
+ .arch3 .shop,.arch8 .shop,.layout3 .products,.layout8 .products{display:block}
+ .arch8 .mast,.layout8 .mast{display:block}
+ .batch1 .story,.batch3 .footer,.batch2 .footer{grid-template-columns:1fr}
+ .batch1 .story img{height:280px}
+ .batch1 .story-copy{padding:35px}
+ .l-banner .hero{display:block}.l-banner .copy,.l-banner .visual{width:100%}.l-banner .visual{height:260px}
+ .batch1 .promo,.batch3 .promo{padding:25px 6%;flex-wrap:wrap}
+ .image-picker-grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<button id="backToEditor" onclick="togglePreview()">← Back to Editor</button>
+
+<div class="topbar" id="builderBar">
+ <div class="brand">SITE<span>CRAFT</span> <span id="autosaveStatus"></span></div>
+ <div class="actions">
+  <button class="btn light" onclick="openSettings()">⚙ Settings</button>
+  <button class="btn outline" onclick="togglePreview()">👁 Live preview</button>
+  <button class="btn primary" id="publishBtn" onclick="publish()">Publish ↗</button>
+ </div>
+</div>
+
+<div id="store"></div>
+<div id="pageView"></div>
+
+<div class="modal-back" id="modal" onclick="if(event.target===this)closeModal()">
+ <div class="modal">
+  <div class="modal-head"><h2 id="modalTitle">Edit</h2><button class="close" onclick="closeModal()">×</button></div>
+  <div class="modal-body" id="modalBody"></div>
+ </div>
+</div>
+
+<!-- ================= IMAGE PICKER MODAL ================= -->
+<div class="image-picker-overlay" id="imagePickerOverlay">
+  <div class="image-picker">
+    <div class="image-picker-head">
+      <h3>Choose image</h3>
+      <button class="close" onclick="closeImagePicker()">×</button>
+    </div>
+    <div class="image-picker-body">
+      <div class="image-picker-upload">
+        <input type="file" id="imagePickerFile" accept="image/*" hidden>
+        <button type="button" class="btn primary" id="imagePickerUploadBtn" onclick="$('imagePickerFile').click()">⬆ Upload files</button>
+        <span id="imagePickerUploadStatus" class="upload-status"></span>
+        <div class="upload-progress-wrap hidden" id="uploadProgressWrap">
+          <div class="upload-progress-bar"><div class="upload-progress-fill" id="uploadProgressFill"></div></div>
+          <span id="uploadProgressPct" style="font-weight:800;font-size:12px">0%</span>
+        </div>
+      </div>
+      <div class="image-picker-url">
+        <input type="text" id="imagePickerUrl" placeholder="Or paste image URL...">
+        <button type="button" class="btn outline" onclick="usePickerUrl()">Use URL</button>
+      </div>
+      <div class="image-picker-recent-label">Recent</div>
+      <div class="image-picker-grid" id="imagePickerGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="help-popup" id="helpPopup">
+ <h3 id="helpTitle">Information</h3>
+ <p id="helpText"></p>
+ <button class="btn primary" onclick="closeHelp()">Got it</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="publish-overlay" id="publishOverlay">
+  <div class="publish-box" id="publishBox">
+    <div class="publish-spinner"></div>
+    <h3 id="publishTitle">Publishing your website...</h3>
+    <p id="publishStep">Preparing...</p>
+    <div class="publish-bar"><div class="publish-bar-fill" id="publishBarFill"></div></div>
+    <div class="publish-pct" id="publishPct">0%</div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 1. SUPABASE + CLOUDFLARE R2 INITIALIZATION
+// ============================================================
+const supabaseClient = supabase.createClient(
+  'https://bogscqyixjlvlckdmhib.supabase.co',
+  'sb_publishable_aq3T09g8PmWX0d4RrVkx8A_LgqqmxNk'
+);
+
+let r2 = null;
+
+const r2Ready = (async () => {
+  const R2_OPTIONS = {
+    accessKeyId: "beaf19c6f6365c14f8c303cde073bc7e",
+    secretAccessKey: "68f2390b1a777460cfe5b8b243cb22de46cb254be048eac772033ba9004a5ad6",
+    service: "s3",
+    region: "auto",
+    endpoint: "https://85c637ca0980f38951dd26e82a5bdb74.r2.cloudflarestorage.com"
+  };
+
+  function findAwsClientCtor() {
+    if (typeof AwsClient !== 'undefined') return AwsClient;
+    if (typeof aws4fetch !== 'undefined' && aws4fetch.AwsClient) return aws4fetch.AwsClient;
+    if (typeof globalThis !== 'undefined' && globalThis.aws4fetch && globalThis.aws4fetch.AwsClient) return globalThis.aws4fetch.AwsClient;
+    return null;
+  }
+
+  let Ctor = findAwsClientCtor();
+
+  if (!Ctor) {
+    console.warn('aws4fetch global missing — dynamically loading UMD build...');
+    try {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/aws4fetch@1.0.20/dist/aws4fetch.umd.js';
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('UMD script failed to load'));
+        document.head.appendChild(s);
+      });
+      Ctor = findAwsClientCtor();
+    } catch (e) {
+      console.warn('UMD load failed, trying ESM import...', e.message);
+    }
+  }
+
+  if (!Ctor) {
+    try {
+      const mod = await import('https://cdn.jsdelivr.net/npm/aws4fetch@1.0.20/dist/aws4fetch.esm.mjs');
+      Ctor = mod.AwsClient;
+    } catch (e) {
+      console.error('All aws4fetch load attempts failed:', e);
+    }
+  }
+
+  if (Ctor) {
+    r2 = new Ctor(R2_OPTIONS);
+    console.log('R2 initialized OK');
+  } else {
+    console.error('R2 init failed: AwsClient still not found after all fallbacks');
+  }
+})();
+
+const R2_BUCKET = 'build-websites';
+const R2_PUBLIC_URL = 'https://pub-f626678f4bbb4774a25ad5105393ccc0.r2.dev';
+
+let currentUser = null;
+let currentWebsiteId = null;
+let isUploading = false;
+let imageLibrary = [];
+
+let autosaveTimer = null;
+let autosaveInFlight = false;
+let lastSavedSnapshot = null;
+
+let pickerTargetInputId = null;
+let pickerTargetPreviewId = null;
+
+// ============================================================
+// 2. UTILITIES
+// ============================================================
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const palette = ['#1769e8','#0f172a','#111827','#ffffff','#f1f5f9','#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#06b6d4','#8b5cf6','#a855f7','#ec4899','#92400e','#64748b','#000000','#ffedd5','#dbeafe','#dcfce7','#fce7f3'];
+const gradients = [
+  'linear-gradient(120deg,#1769e8,#6dd5fa)','linear-gradient(120deg,#111827,#475569)',
+  'linear-gradient(120deg,#f97316,#facc15)','linear-gradient(120deg,#7c3aed,#ec4899)',
+  'linear-gradient(120deg,#059669,#a7f3d0)','linear-gradient(120deg,#0f172a,#2563eb)',
+  'linear-gradient(120deg,#e11d48,#fb7185)','linear-gradient(120deg,#f5f5f4,#a8a29e)',
+  'linear-gradient(120deg,#0891b2,#67e8f9)'
+];
+const defaultImage = 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900';
+
+let toastTimer = null;
+function notify(m) {
+  $('toast').textContent = m;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2800);
+}
+function modal(title, html) {
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = html;
+  $('modal').classList.add('show');
+  addEditorHelpButtons();
+}
+function closeModal() { $('modal').classList.remove('show'); }
+function safe(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function val(id) { return $(id)?.value ?? ''; }
+function money(v) { return data.settings.currency + Number(v||0).toLocaleString('en-NG'); }
+
+// ============================================================
+// TEMPLATE PRICING
+// ============================================================
+const PRICE_SPLIT_N = 150;
+const TEMPLATE_PRICE_LOW = 15000;
+const TEMPLATE_PRICE_HIGH = 20000;
+
+function templatePriceNaira() {
+  const n = Number(data.n || 1);
+  return n <= PRICE_SPLIT_N ? TEMPLATE_PRICE_LOW : TEMPLATE_PRICE_HIGH;
+}
+
+function helpFor(label) {
+  const l = label.toLowerCase();
+  if (l.includes('background')) return 'Controls the background colour behind this part of your website.';
+  if (l.includes('text colour') || l.includes('font colour')) return 'Changes the colour of the text. Pick something readable against the background.';
+  if (l.includes('font')) return 'Controls the appearance of the text. Different fonts give the site a different feel.';
+  if (l.includes('heading') || l.includes('name')) return 'The title customers will see.';
+  if (l.includes('description') || l.includes('about')) return 'Supporting text customers will read.';
+  if (l.includes('image')) return 'Controls which image customers see. Upload a replacement to change it.';
+  if (l.includes('product')) return 'Controls which products customers can see in this section.';
+  if (l.includes('row') || l.includes('column')) return 'Controls the arrangement of products.';
+  if (l.includes('homepage')) return 'Determines how much of this section appears on the homepage.';
+  if (l.includes('hide')) return 'When enabled, this section will not appear on the homepage.';
+  if (l.includes('social')) return 'Enter the public profile URL. Its icon only appears when a link is supplied.';
+  if (l.includes('customer') || l.includes('privacy') || l.includes('terms') || l.includes('contact')) return 'Tick to show this page in the footer. Click Edit to change its content.';
+  if (l.includes('navigation')) return 'Controls what happens when a customer taps this navigation item.';
+  if (l.includes('button')) return 'Controls the button customers use to take an action.';
+  if (l.includes('bank') || l.includes('account') || l.includes('whatsapp') || l.includes('delivery')) return 'Shown/used during checkout. Check them carefully before publishing.';
+  if (l.includes('banner')) return 'Controls the announcement strip at the top of the site. You can hide it if you do not want it.';
+  return 'This setting controls how this part of your website looks or behaves.';
+}
+function showHelp(title, description) {
+  $('helpTitle').textContent = title; $('helpText').textContent = description; $('helpPopup').classList.add('show');
+}
+function closeHelp() { $('helpPopup').classList.remove('show'); }
+function addEditorHelpButtons() {
+  document.querySelectorAll('#modalBody .field label').forEach(label => {
+    if (label.querySelector('.info-btn')) return;
+    const title = label.textContent.trim();
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'info-btn'; b.textContent = 'i'; b.title = 'Explain this setting';
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); showHelp(title, helpFor(title)); };
+    label.appendChild(b);
+  });
+  document.querySelectorAll('#modalBody .choice').forEach(choice => {
+    if (choice.querySelector('.choice-help')) return;
+    const title = choice.textContent.trim().replace(/\s+/g, ' ');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'info-btn choice-help'; b.textContent = 'i'; b.title = 'Explain this option';
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); showHelp(title, helpFor(title)); };
+    choice.appendChild(b);
+  });
+}
+function field(label, id, value, type = 'text') {
+  return `<div class="field"><label>${label}</label><input id="${id}" type="${type}" value="${safe(value)}"></div>`;
+}
+function colorPicker(id, value) {
+  return `<input type="color" id="${id}" value="${value && value.startsWith('#') ? value : '#1769e8'}">`;
+}
+function colorChoices(id) {
+  return `<div class="color-grid">${palette.map(c => `<button type="button" class="swatch" style="background:${c}" onclick="$('${id}').value='${c}';$('${id}').dispatchEvent(new Event('input'))"></button>`).join('')}</div>`;
+}
+function gradientChoices(id) {
+  return `<div class="gradient-grid">${gradients.map(g => `<button type="button" class="gradient" style="background:${g}" onclick="setGradient('${id}','${g}')"></button>`).join('')}</div>`;
+}
+function setGradient(id, g) { $(id).dataset.gradient = g; $(id).value = '#1769e8'; $(id).dispatchEvent(new Event('input')); }
+
+function save() {
+  try { localStorage.setItem('sitecraft-build-v3', JSON.stringify(data)); } catch(e) { notify('Storage is full.'); }
+  scheduleAutosave();
+}
+
+// ============================================================
+// 2b. AUTOSAVE
+// ============================================================
+function setAutosaveStatus(text, cls) {
+  const el = document.getElementById('autosaveStatus');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.remove('saved','error');
+  if (cls) el.classList.add(cls);
+}
+function scheduleAutosave() {
+  setAutosaveStatus('Saving...');
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => { autosaveTimer = null; autosaveNow(); }, 800);
+}
+async function autosaveNow() {
+  if (!currentUser || !data || !data.name) return;
+  if (autosaveInFlight) { scheduleAutosave(); return; }
+  const snapshot = JSON.stringify(data);
+  if (snapshot === lastSavedSnapshot) { setAutosaveStatus('Saved', 'saved'); return; }
+  autosaveInFlight = true;
+  try {
+    if (!currentWebsiteId) {
+      const tempSlug = 'draft-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      const { data: inserted, error } = await supabaseClient
+        .from('websites')
+        .insert({
+          user_id: currentUser.id,
+          site_name: data.name,
+          subdomain: tempSlug,
+          site_data: data,
+          is_published: false
+        }).select();
+      if (error) throw error;
+      if (inserted && inserted[0]) {
+        currentWebsiteId = inserted[0].id;
+        const url = new URL(window.location.href);
+        url.searchParams.set('website_id', currentWebsiteId);
+        window.history.replaceState({}, '', url);
+      }
+    } else {
+      const { error } = await supabaseClient
+        .from('websites')
+        .update({ site_name: data.name, site_data: data })
+        .eq('id', currentWebsiteId);
+      if (error) throw error;
+    }
+    lastSavedSnapshot = snapshot;
+    setAutosaveStatus('Saved', 'saved');
+    setTimeout(() => { if (document.getElementById('autosaveStatus').textContent === 'Saved') setAutosaveStatus(''); }, 2000);
+  } catch (e) {
+    console.warn('Autosave failed:', e.message);
+    setAutosaveStatus('Save failed – retrying', 'error');
+    setTimeout(() => { if (currentUser) autosaveNow(); }, 3000);
+  } finally {
+    autosaveInFlight = false;
+  }
+}
+window.addEventListener('pagehide', () => {
+  if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; autosaveNow(); }
+});
+
+// ============================================================
+// 2c. IMAGE LIBRARY + PICKER
+// ============================================================
+async function loadImageLibrary() {
+  if (!currentUser) return;
+  const key = 'imageLib_' + currentUser.id;
+  try { imageLibrary = JSON.parse(localStorage.getItem(key) || '[]'); } catch { imageLibrary = []; }
+  try {
+    const { data } = await supabaseClient
+      .from('image_library')
+      .select('*')
+      .eq('user_id', currentUser.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (data && data.length) {
+      const seen = new Set();
+      const merged = [];
+      for (const img of [...data, ...imageLibrary]) {
+        if (!seen.has(img.url)) { seen.add(img.url); merged.push(img); }
+      }
+      imageLibrary = merged;
+      try { localStorage.setItem(key, JSON.stringify(imageLibrary.slice(0, 100))); } catch {}
+    }
+  } catch (e) { console.warn('Library sync failed', e); }
+}
+async function addImageToLibrary(url, filename) {
+  if (!url) return;
+  if (imageLibrary.some(i => i.url === url)) return;
+  const item = { url, filename: filename || 'image', created_at: new Date().toISOString() };
+  imageLibrary.unshift(item);
+  try { localStorage.setItem('imageLib_' + currentUser.id, JSON.stringify(imageLibrary.slice(0, 100))); } catch {}
+  try {
+    await supabaseClient.from('image_library').insert({
+      user_id: currentUser.id, url, filename: filename || 'image'
+    });
+  } catch (e) { console.warn('Library insert failed', e); }
+renderPickerGrid();
+}
+async function removeImageFromLibrary(url) {
+  imageLibrary = imageLibrary.filter(i => i.url !== url);
+  try { localStorage.setItem('imageLib_' + currentUser.id, JSON.stringify(imageLibrary)); } catch {}
+  try {
+    await supabaseClient.from('image_library').delete().eq('user_id', currentUser.id).eq('url', url);
+  } catch (e) { console.warn('Library delete failed', e); }
+  if ($('imagePickerOverlay')?.classList.contains('show')) renderPickerGrid();
+}
+
+function openImagePicker(inputId, previewId) {
+  console.log('[picker] opening — imageLibrary has', imageLibrary.length, 'items');
+  pickerTargetInputId = inputId;
+  pickerTargetPreviewId = previewId;
+  $('imagePickerUrl').value = $(inputId)?.value || '';
+  $('imagePickerFile').value = '';
+  hideUploadProgress();
+  renderPickerGrid();
+  $('imagePickerOverlay').classList.add('show');
+}
+function closeImagePicker() {
+  $('imagePickerOverlay').classList.remove('show');
+  pickerTargetInputId = null;
+  pickerTargetPreviewId = null;
+}
+function renderPickerGrid() {
+  const grid = $('imagePickerGrid');
+  if (!grid) return;
+  if (!imageLibrary.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#94a3b8;padding:20px;font-size:13px">No recent images yet. Tap “Upload files” to add one.</div>';
+    return;
+  }
+  grid.innerHTML = imageLibrary.map(img => `
+    <button type="button" class="lib-img" data-url="${safe(img.url)}" onclick="pickImageUrl(this.dataset.url)">
+      <img src="${safe(img.url)}" alt="">
+      <span class="lib-img-x" onclick="event.stopPropagation();removeLibraryImageFromPicker(this,'${safe(img.url)}')">×</span>
+    </button>
+  `).join('');
+}
+function pickImageUrl(url) {
+  if (!url) return;
+  if (pickerTargetInputId && $(pickerTargetInputId)) {
+    $(pickerTargetInputId).value = url;
+    const thumb = document.getElementById('thumb_' + pickerTargetInputId);
+    if (thumb) thumb.src = url;
+  }
+  if (pickerTargetPreviewId && $(pickerTargetPreviewId)) $(pickerTargetPreviewId).src = url;
+  closeImagePicker();
+}
+function usePickerUrl() {
+  const url = $('imagePickerUrl').value.trim();
+  if (!url) { notify('Paste an image URL first.'); return; }
+  pickImageUrl(url);
+}
+function removeLibraryImageFromPicker(btn, url) {
+  if (!confirm('Remove this image from your recent library?')) return;
+  removeImageFromLibrary(url);
+}
+function showUploadProgress(pct, text) {
+  const wrap = $('uploadProgressWrap');
+  wrap.classList.remove('hidden');
+  $('uploadProgressFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  $('uploadProgressPct').textContent = Math.round(pct) + '%';
+  if (text) $('imagePickerUploadStatus').textContent = text;
+}
+function hideUploadProgress() {
+  $('uploadProgressWrap').classList.add('hidden');
+  $('uploadProgressFill').style.width = '0%';
+  $('uploadProgressPct').textContent = '0%';
+  $('imagePickerUploadStatus').textContent = '';
+}
+
+// ============================================================
+// 3. DEFAULT DATA
+// ============================================================
+const DEFAULT_DATA = {
+  version: 3, n: 1, name: 'My Store', category: 'Shop', style: 'Modern',
+  description: 'Welcome to my store.',
+  layout: 'l-split',
+  bg: '#f2eee5', ink: '#25251f', accent: '#9c8060',
+  header: { bg: '#f2eee5', color: '#25251f', font: 'Arial', size: 24, gradient: false },
+  banner: { enabled: true, left: 'FREE DELIVERY ON SELECT ORDERS', right: '', bg: '', color: '' },
+  promo: { enabled: true, title: '', link: '', bg: '', color: '' },
+  hero: { title: 'Welcome', text: 'Discover amazing products.', button: 'SHOP NOW', mode: 'single', images: [defaultImage], fit: 'cover', buttonBg: '#ffffff', buttonColor: '#1559bd', bg: '#1769e8', color: '#ffffff' },
+  categories: {
+    eyebrow: 'EXPLORE THE STORE',
+    heading: 'Shop by category.',
+    bg: '',
+    tiles: [
+      { title: 'New arrivals', img: '' },
+      { title: 'Best sellers', img: '' },
+      { title: 'Everyday essentials', img: '' }
+    ]
+  },
+  story: {
+    eyebrow: '',
+    heading: 'Discover the pieces that fit your everyday.',
+    text: '',
+    button: 'SHOP NOW',
+    img: '',
+    bg: ''
+  },
+  footer: { bg: '#111c31', color: '#ffffff', about: 'Thanks for visiting.', social: { Facebook:'', Instagram:'', TikTok:'', WhatsApp:'', X:'', YouTube:'', Pinterest:'' } },
+  button: { text: 'BUY NOW', bg: '#1769e8', color: '#ffffff', shape: '7px' },
+  nav: [
+    { id: 'home', name: 'Home', mode: 'home', targets: [] },
+    { id: 'nav1', name: 'Shop', mode: 'scroll', targets: ['shop-0'] }
+  ],
+  sections: [],
+  pages: {
+    'Privacy Policy': { enabled: false, content: '' },
+    'Terms and Conditions': { enabled: false, content: '' },
+    'Contact Us': { enabled: false, phone: '', email: '', address: '', extra: '' }
+  },
+  settings: { account: '0123456789', bank: 'Sample Bank', accountName: 'My Store', whatsapp: '2348000000000', delivery: 'Delivery fee and arrangements will be discussed on WhatsApp.', currency: '₦' }
+};
+
+let data = clone(DEFAULT_DATA);
+let cart = [];
+let preview = false;
+let activePage = null;
+let slide = 0;
+let slideTimer = null;
+
+function mergeTemplate(t) {
+  if (typeof t === 'string') {
+    try { t = JSON.parse(t); } catch(e) { t = null; }
+  }
+  const d = clone(DEFAULT_DATA);
+  if (!t) return d;
+  d.n = t.n || 1;
+  d.name = t.name || d.name;
+  d.category = t.category || d.category;
+  d.style = t.style || t.mood || d.style;
+  d.description = t.description || t.tagline || d.description;
+  d.layout = t.layout || d.layout;
+  d.bg = t.bg || d.bg;
+  d.ink = t.ink || d.ink;
+  d.accent = t.accent || d.accent;
+  if (t.header) d.header = { ...d.header, ...t.header };
+  if (t.banner) d.banner = { ...d.banner, ...t.banner };
+  if (t.promo) d.promo = { ...d.promo, ...t.promo };
+  if (t.hero) d.hero = { ...d.hero, ...t.hero };
+  if (t.categories) {
+    d.categories = {
+      ...d.categories,
+      ...t.categories,
+      tiles: (t.categories.tiles && t.categories.tiles.length === 3)
+        ? t.categories.tiles
+        : d.categories.tiles
+    };
+  }
+  if (t.story) d.story = { ...d.story, ...t.story };
+  if (t.footer) d.footer = { ...d.footer, ...t.footer, social: { ...d.footer.social, ...(t.footer.social || {}) } };
+  if (t.button) d.button = { ...d.button, ...t.button };
+  if (t.nav) d.nav = t.nav;
+  if (t.sections && t.sections.length) d.sections = t.sections;
+  if (t.pages) d.pages = { ...d.pages, ...t.pages };
+  if (t.settings) d.settings = { ...d.settings, ...t.settings };
+  return d;
+}
+
+// ============================================================
+// 4. INIT
+// ============================================================
+async function initEditor() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) { window.location.href = 'auth.html'; return; }
+  currentUser = session.user;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const tId = urlParams.get('template_id');
+  const wId = urlParams.get('website_id');
+
+  let loaded = null;
+  if (wId) {
+    const { data: site } = await supabaseClient.from('websites').select('*').eq('id', wId).single();
+    if (site) { currentWebsiteId = site.id; loaded = site.site_data; }
+  } else if (tId) {
+    const { data: template } = await supabaseClient.from('templates').select('*').eq('id', tId).single();
+    if (template) loaded = template.template_data;
+  }
+
+  data = mergeTemplate(loaded);
+  if (!data.pages['Privacy Policy'].content) data.pages['Privacy Policy'].content = samplePrivacy();
+  if (!data.pages['Terms and Conditions'].content) data.pages['Terms and Conditions'].content = sampleTerms();
+
+  loadImageLibrary();
+  if (currentWebsiteId) lastSavedSnapshot = JSON.stringify(data);
+  else lastSavedSnapshot = null;
+
+  render();
+  updateCartCount();
+}
+
+window.addEventListener('beforeunload', function (e) {
+  if (isUploading) { e.preventDefault(); e.returnValue = 'Images are still uploading. Are you sure?'; return e.returnValue; }
+});
+
+// ============================================================
+// 5. R2 UPLOAD (with real progress via XHR)
+// ============================================================
+async function uploadImageToR2(file, onProgress) {
+await r2Ready;
+if (!file || !r2) {
+    console.warn('uploadImageToR2 early exit', { file: !!file, r2: !!r2 });
+    notify('Upload unavailable.');
+    return null;
+  }
+  isUploading = true;
+  const fileName = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g,'')}`;
+  const url = `https://85c637ca0980f38951dd26e82a5bdb74.r2.cloudflarestorage.com/${R2_BUCKET}/${fileName}`;
+  const publicUrl = `${R2_PUBLIC_URL}/${fileName}`;
+  const contentType = file.type || 'application/octet-stream';
+
+  try {
+    let usedXHR = false;
+    if (typeof r2.sign === 'function') {
+      const signedReq = await r2.sign(url, { method: 'PUT', headers: { 'Content-Type': contentType } });
+      const signedHeaders = {};
+      signedReq.headers.forEach((value, key) => { signedHeaders[key] = value; });
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', url, true);
+        Object.entries(signedHeaders).forEach(([k, v]) => {
+          if (k.toLowerCase() === 'host') return;
+          try { xhr.setRequestHeader(k, v); } catch(e) {}
+        });
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            onProgress(pct);
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (onProgress) onProgress(100);
+            resolve();
+          } else {
+            reject(new Error('Upload failed (' + xhr.status + ')'));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Network/CORS error during upload'));
+        xhr.send(file);
+      });
+      usedXHR = true;
+    }
+
+    if (!usedXHR) {
+      if (onProgress) onProgress(10);
+      const res = await r2.fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': contentType } });
+      if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
+      if (onProgress) onProgress(100);
+    }
+
+    isUploading = false;
+await addImageToLibrary(publicUrl, file.name);
+return publicUrl;
+  } catch (err) {
+    isUploading = false;
+    console.error('R2 upload error:', err);
+    notify('Upload failed: ' + (err.message || 'network/CORS error'));
+    return null;
+  }
+}
+
+// ============================================================
+// 6. RENDER ROUTER
+// ============================================================
+function render() {
+  const layout = (data.layout || '').toLowerCase();
+  const storeEl = $('store');
+  storeEl.style.cssText = '';
+  storeEl.className = 'store';
+
+  if (layout.startsWith('l-')) {
+    storeEl.classList.add('batch1', layout);
+    renderBatch1(layout);
+  } else if (layout.startsWith('arch')) {
+    storeEl.classList.add('batch2', layout);
+    renderBatch2(layout);
+  } else if (layout.startsWith('layout')) {
+    storeEl.classList.add('batch3', layout);
+    renderBatch3(layout);
+  } else {
+    storeEl.classList.add('batch1', 'l-split');
+    renderBatch1('l-split');
+  }
+  storeEl.style.setProperty('--bg', data.bg);
+  storeEl.style.setProperty('--ink', data.ink);
+  storeEl.style.setProperty('--accent', data.accent);
+  updateCartCount();
+}
+
+// ============================================================
+// 7. PRODUCT HELPERS
+// ============================================================
+function getCartQty(sid, pid) {
+  const item = cart.find(x => x.sid === sid && x.pid === pid);
+  return item ? item.quantity : 0;
+}
+function buyControlHTML(sid, pid) {
+  const q = getCartQty(sid, pid);
+  if (q > 0) return `<div class="quantity-control" style="display:flex;align-items:center;justify-content:space-between;border:1px solid var(--ink);border-radius:8px;overflow:hidden"><button onclick="changeQuantity('${sid}','${pid}',-1)" style="width:38px;height:38px;border:0;background:var(--ink);color:var(--bg);font-size:21px;font-weight:bold">−</button><strong style="font-size:15px">${q}</strong><button onclick="changeQuantity('${sid}','${pid}',1)" style="width:38px;height:38px;border:0;background:var(--ink);color:var(--bg);font-size:21px;font-weight:bold">+</button></div>`;
+  return `<button class="buy" style="background:${data.button.bg};color:${data.button.color};border-radius:${data.button.shape};width:100%;padding:11px;border:0;font-weight:800;font-size:9px;letter-spacing:.5px;cursor:pointer" onclick="addCart('${sid}','${pid}')">${safe(data.button.text)}</button>`;
+}
+function productHTML(p, sid) {
+  return `<article class="product" onclick="event.stopPropagation()">
+    <img src="${safe(p.img)}" alt="${safe(p.name)}" onerror="this.src='https://placehold.co/500x400?text=Product'">
+    <div class="product-info">
+      <div class="product-name">${safe(p.name)}</div>
+      <div class="price">${money(p.price)}</div>
+      <div class="buy-control" data-sid="${safe(sid)}" data-pid="${safe(p.id)}">${buyControlHTML(sid, p.id)}</div>
+    </div>
+  </article>`;
+}
+function refreshCartControls() {
+  document.querySelectorAll('.buy-control').forEach(el => {
+    el.innerHTML = buyControlHTML(el.dataset.sid, el.dataset.pid);
+  });
+}
+function updateCartCount() {
+  const total = cart.reduce((n,p) => n + p.quantity, 0);
+  document.querySelectorAll('.cart-count').forEach(x => x.textContent = total);
+}
+
+// ============================================================
+// BANNER / PROMO HELPERS
+// ============================================================
+function bannerValues() {
+  const b = data.banner || {};
+  const cat = (data.category || 'SHOP').toUpperCase();
+  return {
+    enabled: b.enabled !== false,
+    left: typeof b.left === 'string' ? b.left : 'FREE DELIVERY ON SELECT ORDERS',
+    right: (typeof b.right === 'string' && b.right.trim()) ? b.right : (cat + ' / CURATED GOODS'),
+    bg: b.bg || data.ink || '#111c31',
+    color: b.color || data.bg || '#ffffff'
+  };
+}
+function promoDefaults() {
+  const layout = (data.layout || '').toLowerCase();
+  if (layout.startsWith('arch')) return { bg: data.accent || '#9c8060', color: data.bg || '#ffffff', title: 'Find your next everyday favourite.', link: 'SHOP THE FULL EDIT ↗' };
+  if (layout.startsWith('layout')) return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Good finds. Ready when you are.', link: 'SHOP EVERYTHING ↗' };
+  return { bg: data.accent || '#9c8060', color: data.ink || '#25251f', title: 'Find your next favourite.', link: 'EXPLORE PRODUCTS →' };
+}
+function promoValues() {
+  const p = data.promo || {};
+  const def = promoDefaults();
+  return {
+    enabled: p.enabled !== false,
+    title: (p.title || '').trim() || def.title,
+    link: (p.link || '').trim() || def.link,
+    bg: p.bg || def.bg,
+    color: p.color || def.color
+  };
+}
+
+// ============================================================
+// 8. BATCH 1 RENDERER (l-*)
+// ============================================================
+function renderBatch1(layoutClass) {
+  const d = data;
+  const heroImg = (d.hero.images && d.hero.images[0]) || defaultImage;
+  const heroFit = d.hero.fit || 'cover';
+  const isCollage = layoutClass === 'l-collage';
+  const isFull = layoutClass === 'l-full' || layoutClass === 'l-immersive';
+  const variant = ((d.n || 1) - 1) % 8;
+  const prodSections = d.sections.filter(s => !s.hide);
+  const variantFor = i => [variant, (variant+3)%8, (variant+5)%8][i] || variant;
+
+  function sectionHTML(s, idx) {
+    if (!s) return '';
+    const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
+    const products = s.products.slice(0, count);
+    const eyebrows = ['SHOP THE COLLECTION','JUST ARRIVED','THE DAILY EDIT'];
+    const style = `shop-v${variantFor(idx)}`;
+    return `<section class="section shop-section ${style} editable" id="${safe(s.id)}" onclick="editSection('${safe(s.id)}',event)" style="background:${s.bg}">
+      <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||eyebrows[0]}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}" onclick="if(!preview)event.preventDefault()">SHOP ALL →</a></div>
+      <div class="products" style="grid-template-columns:repeat(${s.columns||4},minmax(0,1fr))">
+        ${products.map(p => productHTML(p, s.id)).join('')}
+      </div>
+    </section>`;
+  }
+
+  const heroVisual = isCollage
+    ? `<div class="visual"><img src="${heroImg}" style="object-fit:${heroFit}"><img src="${heroImg}" style="object-fit:${heroFit}"><img src="${heroImg}" style="object-fit:${heroFit}"></div>`
+    : `<div class="visual"><img src="${heroImg}" style="object-fit:${heroFit}" alt="${safe(d.category)} collection"></div>`;
+
+  const header = `<header class="head editable" onclick="editHeader(event)" style="background:${d.header.bg};color:${d.header.color}">
+    <div class="logo" style="color:${d.header.color}">${safe(d.name)}</div>
+    <nav class="nav">${d.nav.map(n => `<a onclick="event.stopPropagation();navigate('${n.id}')">${safe(n.name)}</a>`).join('')}</nav>
+    <div class="tools">SEARCH　 CART (<span class="cart-count">0</span>)</div>
+  </header>`;
+
+  const hero = `<section class="hero editable" onclick="editHero(event)" style="background:${d.hero.bg};color:${d.hero.color}">
+    ${isFull ? heroVisual : ''}
+    <div class="copy">
+      <span class="eyebrow">${safe(d.category)} · ${safe(d.style)} collection</span>
+      <h1>${safe(d.hero.title)}</h1>
+      <p>${safe(d.hero.text)}</p>
+      <a class="cta" href="#discover" onclick="if(!preview)event.preventDefault()" style="background:${d.hero.buttonBg||d.ink};color:${d.hero.buttonColor||d.bg}">${safe(d.hero.button)}</a>
+    </div>
+    ${isFull ? '' : heroVisual}
+  </section>`;
+
+  const dc = d.categories || DEFAULT_DATA.categories;
+  const fallbackTiles = (d.sections[0]?.products.slice(0,3).map(p=>p.img)) || [heroImg, heroImg, heroImg];
+  const catBg = dc.bg || d.bg;
+  const categories = `<section class="section editable" onclick="editCategories(event)" style="background:${catBg}">
+    <span class="eyebrow" style="color:${d.accent}">${safe(dc.eyebrow || 'EXPLORE THE STORE')}</span>
+    <h2 style="font-family:'Playfair Display',serif;color:${d.ink}">${safe(dc.heading || 'Shop by category.')}</h2>
+    <div class="tiles">
+      ${dc.tiles.map((tile, idx) => `<div class="tile"><img src="${safe(tile.img || fallbackTiles[idx] || heroImg)}" onerror="this.src='${heroImg}'"><span>${safe(tile.title || '')}</span></div>`).join('')}
+    </div>
+  </section>`;
+
+  const ds = d.story || DEFAULT_DATA.story;
+  const storyImg = ds.img || (d.sections[1]?.products[0]?.img) || heroImg;
+  const storyBg = ds.bg || d.bg;
+  const story = `<section class="section story editable" onclick="editStory(event)" style="background:${storyBg}">
+    <img src="${safe(storyImg)}" onerror="this.src='${heroImg}'">
+    <div class="story-copy">
+      <span class="eyebrow" style="color:${d.accent}">${safe(ds.eyebrow || d.name)}</span>
+      <h2 style="color:${d.ink}">${safe(ds.heading || '')}</h2>
+      <p class="muted" style="color:${d.ink}">${safe(ds.text || d.hero.text || '')}</p>
+      <a class="cta" href="#discover" onclick="if(!preview)event.preventDefault()" style="background:${d.ink};color:${d.bg}">${safe(ds.button || 'SHOP NOW')}</a>
+    </div>
+  </section>`;
+
+  const pv = promoValues();
+  const promo = pv.enabled ? `<section class="promo editable" onclick="editPromo(event)" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2>
+    <a href="#discover" onclick="if(!preview)event.preventDefault()" style="background:${d.bg};color:${d.ink}">${safe(pv.link)}</a>
+  </section>` : '';
+
+  const footer = `<footer class="footer editable" onclick="editFooter(event)" style="background:${d.footer.bg};color:${d.footer.color}">
+    <div>
+      <strong>${safe(d.name)}</strong>
+      <p>${safe(d.footer.about)}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div id="customerLinks" style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start"></div>
+  </footer>`;
+
+  let body = '';
+  body += sectionHTML(prodSections[0], 0);
+  body += sectionHTML(prodSections[1], 1);
+  body += categories + story + promo;
+  body += sectionHTML(prodSections[2], 2);
+
+  $('store').innerHTML = header + hero + body + footer;
+  renderFooterLinks();
+}
+
+// ============================================================
+// 9. BATCH 2 RENDERER (arch*)
+// ============================================================
+function renderBatch2(layoutClass) {
+  const d = data;
+  const prodSections = d.sections.filter(s => !s.hide);
+  const headingVariants = [
+    ['Shop the best.','New in the store.','The everyday edit.'],
+    ['Top picks this week.','Fresh arrivals.','Made to be used.'],
+    ['The core collection.','Just dropped.','Complete your kit.'],
+    ['Customer favourites.','Latest releases.','Daily essentials.'],
+    ['The current rotation.','New season goods.','Under the radar.']
+  ];
+  const heads = headingVariants[((d.n || 101) - 101) % 5] || headingVariants[0];
+  const eyebrows = ['SHOP THE BEST','LATEST DROP','THE EVERYDAY EDIT'];
+
+  function sectionHTML(s, idx) {
+    if (!s) return '';
+    const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
+    const products = s.products.slice(0, count);
+    return `<section class="shop shop-${idx} editable" onclick="editSection('${safe(s.id)}',event)">
+      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name||heads[idx])}</h2></div><a href="#shop-${idx}" onclick="if(!preview)event.preventDefault()">VIEW ALL ↗</a></div>
+      <div class="cards">${products.map(p => productHTML2(p, s.id, idx)).join('')}</div>
+    </section>`;
+  }
+  function productHTML2(p, sid, idx) {
+    return `<article class="item" onclick="event.stopPropagation()">
+      <div class="pic"><img src="${safe(p.img)}" alt="${safe(p.name)}"><span class="tag">${idx%3===0?'BEST SELLER':idx%3===1?'NEW':'LIMITED'}</span></div>
+      <h3>${safe(p.name)}</h3>
+      <p class="price">${money(p.price)}</p>
+      <div class="actions"><div class="buy-control" data-sid="${safe(sid)}" data-pid="${safe(p.id)}" style="flex:1;display:flex">${buyControlHTML(sid, p.id)}</div></div>
+    </article>`;
+  }
+
+  const bv = bannerValues();
+  const banner = bv.enabled ? `<div class="utility editable" onclick="editBanner(event)" style="background:${bv.bg};color:${bv.color}">
+    <span>${safe(bv.left)}</span><span>${safe(bv.right)}</span>
+  </div>` : '';
+
+  const header = `<header class="head editable" onclick="editHeader(event)" style="background:${d.header.bg};color:${d.header.color}">
+    <div class="logo" style="color:${d.header.color}">${safe(d.name)}</div>
+    <nav class="nav">${d.nav.map(n => `<a onclick="event.stopPropagation();navigate('${n.id}')">${safe(n.name)}</a>`).join('')}</nav>
+    <div class="tools">SEARCH　 BAG (<span class="cart-count">0</span>)</div>
+  </header>`;
+
+  const heroImg = (d.hero.images && d.hero.images[0]) || '';
+  const showHeroImg = heroImg && heroImg !== defaultImage;
+  const mast = `<section class="mast editable" onclick="editHero(event)" style="position:relative;background:${d.hero.bg||d.bg};color:${d.hero.color||d.ink}">
+    <div><span class="eyebrow">${safe(d.category)} / ${safe(d.style)} GOODS</span><h1>${safe(d.hero.title)}</h1></div>
+    <p>${safe(d.hero.text)}</p>
+    ${showHeroImg ? `<div class="hero-img-inline"><img src="${safe(heroImg)}" style="object-fit:${d.hero.fit||'cover'}" alt=""></div>` : ''}
+  </section>`;
+
+  const pv = promoValues();
+  const feature = pv.enabled ? `<section class="feature editable" onclick="editPromo(event)" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2><a href="#" onclick="if(!preview)event.preventDefault()">${safe(pv.link)}</a>
+  </section>` : '';
+
+  const footer = `<footer class="footer editable" onclick="editFooter(event)" style="background:${d.footer.bg};color:${d.footer.color}">
+    <div>
+      <b>${safe(d.name)}</b>
+      <p>${safe(d.footer.about)}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div id="customerLinks" style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start"></div>
+  </footer>`;
+
+  let body = '';
+  body += sectionHTML(prodSections[0], 0);
+  body += sectionHTML(prodSections[1], 1);
+  body += feature;
+  body += sectionHTML(prodSections[2], 2);
+
+  $('store').innerHTML = banner + header + mast + body + footer;
+  renderFooterLinks();
+}
+
+// ============================================================
+// 10. BATCH 3 RENDERER (layout*)
+// ============================================================
+function renderBatch3(layoutClass) {
+  const d = data;
+  const prodSections = d.sections.filter(s => !s.hide);
+  const headingVariants = [
+    ['The most wanted','The latest arrivals','Daily rotation'],
+    ['Shop popular now','Fresh on the floor','The useful edit'],
+    ['Top of the list','Just landed','The everyday set'],
+    ['Staff picks','New season','Complete the collection'],
+    ['Worth a closer look','New and notable','Made for daily use']
+  ];
+  const heads = headingVariants[((d.n || 201) - 201) % 5] || headingVariants[0];
+  const eyebrows = ['BEST SELLERS','NEW ARRIVALS','SHOP THE EDIT'];
+
+  function sectionHTML(s, idx) {
+    if (!s) return '';
+    const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
+    const products = s.products.slice(0, count);
+    return `<section class="products products-${idx} editable" onclick="editSection('${safe(s.id)}',event)">
+      <div class="sectiontop"><div><span class="kicker">COLLECTION 0${idx+1} / ${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name||heads[idx])}</h2></div><span>VIEW ALL ↗</span></div>
+      <div class="grid">${products.map(p => productHTML3(p, s.id, idx)).join('')}</div>
+    </section>`;
+  }
+  function productHTML3(p, sid, idx) {
+    return `<article class="product" onclick="event.stopPropagation()">
+      <div class="photo"><img src="${safe(p.img)}" alt="${safe(p.name)}"><span class="flag">${idx%3===0?'POPULAR':idx%3===1?'JUST IN':'PICKED'}</span></div>
+      <h3>${safe(p.name)}</h3>
+      <p class="price">${money(p.price)}</p>
+      <div class="buttons"><div class="buy-control" data-sid="${safe(sid)}" data-pid="${safe(p.id)}" style="flex:1;display:flex">${buyControlHTML(sid, p.id)}</div></div>
+    </article>`;
+  }
+
+  const bv = bannerValues();
+  const banner = bv.enabled ? `<div class="ticker editable" onclick="editBanner(event)" style="background:${bv.bg};color:${bv.color}">
+    <span>${safe(bv.left)}</span><span>${safe(bv.right)}</span>
+  </div>` : '';
+
+  const header = `<header class="masthead editable" onclick="editHeader(event)" style="background:${d.header.bg};color:${d.header.color}">
+    <div class="brand" style="color:${d.header.color}">${safe(d.name)}</div>
+    <nav class="nav">${d.nav.map(n => `<a onclick="event.stopPropagation();navigate('${n.id}')">${safe(n.name)}</a>`).join('')}</nav>
+    <div class="bag">BAG <span class="cart-count">0</span></div>
+  </header>`;
+
+  const heroImg = (d.hero.images && d.hero.images[0]) || '';
+  const showHeroImg = heroImg && heroImg !== defaultImage;
+  const intro = `<section class="intro editable" onclick="editHero(event)" style="position:relative;background:${d.hero.bg||d.bg};color:${d.hero.color||d.ink}">
+    <div><span class="kicker">${safe(d.style)} / ${safe(d.category)}</span><h1>${safe(d.hero.title)}</h1></div>
+    <p>${safe(d.hero.text)}</p>
+    ${showHeroImg ? `<div class="hero-img-inline"><img src="${safe(heroImg)}" style="object-fit:${d.hero.fit||'cover'}" alt=""></div>` : ''}
+  </section>`;
+
+  const pv = promoValues();
+  const promo = pv.enabled ? `<section class="promo editable" onclick="editPromo(event)" style="background:${pv.bg};color:${pv.color}">
+    <h2>${safe(pv.title)}</h2><a href="#" onclick="if(!preview)event.preventDefault()">${safe(pv.link)}</a>
+  </section>` : '';
+
+  const footer = `<footer class="footer editable" onclick="editFooter(event)" style="background:${d.footer.bg};color:${d.footer.color};display:flex;justify-content:space-between;flex-wrap:wrap;gap:30px">
+    <div>
+      <b>${safe(d.name)}</b>
+      <p>${safe(d.footer.about)}</p>
+      ${socialLinksHTML()}
+    </div>
+    <div id="customerLinks" style="display:flex;flex-wrap:wrap;gap:10px 16px;max-width:420px;align-content:flex-start"></div>
+  </footer>`;
+
+  let body = '';
+  body += sectionHTML(prodSections[0], 0);
+  body += sectionHTML(prodSections[1], 1);
+  body += promo;
+  body += sectionHTML(prodSections[2], 2);
+
+  $('store').innerHTML = banner + header + intro + body + footer;
+  renderFooterLinks();
+}
+
+// ============================================================
+// 11. EDIT MODALS
+// ============================================================
+function editHeader(e) {
+  if (preview) return;
+  e.stopPropagation();
+  modal('Edit store header', `
+    ${field('Store name','hname',data.name)}
+    <div class="field"><label>Store name font</label><select id="hfont">${['Arial','Georgia','Verdana','Tahoma','Trebuchet MS','Times New Roman','Courier New','Impact','Playfair Display','Space Grotesk','Manrope','Archivo Black','Fraunces','DM Sans'].map(f=>`<option ${data.header.font===f?'selected':''}>${f}</option>`).join('')}</select></div>
+    <div class="field"><label>Store name size</label><select id="hsize">${[18,20,22,24,26,28,30,34,38].map(x=>`<option value="${x}" ${data.header.size===x?'selected':''}>${x}px</option>`).join('')}</select></div>
+    <div class="field"><label>Header background colour</label>${colorPicker('hbg',data.header.bg)}${colorChoices('hbg')}</div>
+    <div class="field"><label>Header text colour</label>${colorPicker('hcolor',data.header.color)}</div>
+    <hr><h3>Navigation items</h3>
+    <div id="navEdit">${data.nav.map(n=>`<div class="choice"><b style="flex:1">${safe(n.name)}</b><button class="btn light" onclick="editNav('${n.id}')">Edit</button></div>`).join('')}</div>
+    <button class="btn outline" onclick="addNav()">＋ Add navigation</button>
+    <p><button class="btn primary" onclick="applyHeader()">Apply changes</button></p>
+  `);
+}
+function applyHeader() {
+  data.name = val('hname') || 'My Store';
+  data.header.font = val('hfont');
+  data.header.size = +val('hsize');
+  data.header.bg = $('hbg').dataset.gradient || val('hbg');
+  data.header.color = val('hcolor');
+  render(); save(); closeModal();
+}
+function addNav() {
+  const id = 'nav' + Date.now();
+  data.nav.push({ id, name: 'New link', mode: 'scroll', targets: [] });
+  closeModal(); render(); editHeader({ stopPropagation(){} });
+}
+function editNav(id) {
+  const n = data.nav.find(x => x.id === id); if (!n) return;
+  modal('Configure navigation', `
+    ${field('Navigation label','navName',n.name)}
+    <div class="field"><label>Pick section(s) this navigation item should open</label>
+      <div id="navTargets">${data.sections.map(s=>`<label class="choice"><input class="target" type="checkbox" value="${s.id}" ${n.targets.includes(s.id)?'checked':''}> ${safe(s.name)}</label>`).join('')}</div>
+    </div>
+    <div class="field"><label>On tap</label>
+      <label class="choice"><input type="radio" name="navMode" value="scroll" ${n.mode==='scroll'?'checked':''}> Scroll to selected section on homepage</label>
+      <label class="choice"><input type="radio" name="navMode" value="page" ${n.mode==='page'?'checked':''}> Open selected section on a new page</label>
+      <label class="choice"><input type="radio" name="navMode" value="home" ${n.mode==='home'?'checked':''}> Go to homepage</label>
+    </div>
+    <label class="choice"><input type="checkbox" id="navHide" ${n.hide?'checked':''}> Hide selected section(s) from homepage</label>
+    <button class="btn primary" onclick="applyNav('${id}')">Apply navigation</button>
+  `);
+}
+function applyNav(id) {
+  const n = data.nav.find(x => x.id === id);
+  n.name = val('navName') || 'Menu';
+  n.targets = [...document.querySelectorAll('.target:checked')].map(x => x.value);
+  n.mode = document.querySelector('[name=navMode]:checked').value;
+  n.hide = $('navHide').checked && n.mode === 'page';
+  n.targets.forEach(t => { const s = data.sections.find(x=>x.id===t); if (s) s.hide = n.hide; });
+  render(); save(); closeModal();
+}
+
+function editBanner(e) {
+  if (preview) return;
+  e.stopPropagation();
+  const bv = bannerValues();
+  modal('Edit top banner', `
+    <p class="editor-note">This is the announcement strip at the very top of the website. Hide it if you do not run delivery offers.</p>
+    <label class="choice"><input type="checkbox" id="bnEnabled" ${bv.enabled ? 'checked' : ''}> Show the top banner</label>
+    ${field('Left banner text','bnLeft', data.banner.left)}
+    ${field('Right banner text','bnRight', data.banner.right)}
+    <div class="editor-note">Leave the right text blank to show the automatic category label (“${safe((data.category || 'SHOP').toUpperCase())} / CURATED GOODS”).</div>
+    <div class="field"><label>Banner background colour</label>${colorPicker('bnBg', bv.bg)}${colorChoices('bnBg')}</div>
+    <div class="field"><label>Banner text colour</label>${colorPicker('bnColor', bv.color)}${colorChoices('bnColor')}</div>
+    <button class="btn primary" onclick="applyBanner()">Apply banner changes</button>
+  `);
+}
+function applyBanner() {
+  const bv = bannerValues();
+  const initialBg = bv.bg.toLowerCase();
+  const initialColor = bv.color.toLowerCase();
+  data.banner.enabled = $('bnEnabled').checked;
+  data.banner.left = val('bnLeft');
+  data.banner.right = val('bnRight');
+  const bg = val('bnBg');
+  const color = val('bnColor');
+  data.banner.bg = (bg.toLowerCase() === initialBg) ? (data.banner.bg || '') : bg;
+  data.banner.color = (color.toLowerCase() === initialColor) ? (data.banner.color || '') : color;
+  render(); save(); closeModal(); notify('Top banner updated.');
+}
+
+function editPromo(e) {
+  if (preview) return;
+  e.stopPropagation();
+  const def = promoDefaults();
+  modal('Edit promo banner', `
+    <label class="choice"><input type="checkbox" id="prEnabled" ${data.promo.enabled !== false ? 'checked' : ''}> Show this promo banner</label>
+    <div class="editor-note">The promo banner appears between product sections.</div>
+    ${field('Promo heading','prTitle', data.promo.title)}
+    <div class="editor-note">Leave heading blank to use the layout default: “${safe(def.title)}”.</div>
+    ${field('Promo link text','prLink', data.promo.link)}
+    <div class="editor-note">Leave link text blank to use the layout default: “${safe(def.link)}”.</div>
+    <div class="field"><label>Promo background colour</label>${colorPicker('prBg', data.promo.bg || def.bg)}${colorChoices('prBg')}</div>
+    <div class="field"><label>Promo text colour</label>${colorPicker('prColor', data.promo.color || def.color)}${colorChoices('prColor')}</div>
+    <button class="btn primary" onclick="applyPromo()">Apply promo changes</button>
+  `);
+}
+function applyPromo() {
+  const def = promoDefaults();
+  const initialBg = (data.promo.bg || def.bg).toLowerCase();
+  const initialColor = (data.promo.color || def.color).toLowerCase();
+  data.promo.enabled = $('prEnabled').checked;
+  data.promo.title = val('prTitle');
+  data.promo.link = val('prLink');
+  const bg = val('prBg');
+  const color = val('prColor');
+  data.promo.bg = (bg.toLowerCase() === initialBg) ? (data.promo.bg || '') : bg;
+  data.promo.color = (color.toLowerCase() === initialColor) ? (data.promo.color || '') : color;
+  render(); save(); closeModal(); notify('Promo banner updated.');
+}
+
+// ============================================================
+// EDIT CATEGORIES ("Shop by category") & STORY
+// ============================================================
+function editCategories(e) {
+  if (preview) return;
+  e.stopPropagation();
+  const dc = data.categories || clone(DEFAULT_DATA.categories);
+  const fallbackTiles = (data.sections[0]?.products.slice(0,3).map(p => p.img)) || ['', '', ''];
+  modal('Edit Shop by Category', `
+    <div class="editor-note">Controls the “Shop by category” block on the homepage.</div>
+    ${field('Small label (eyebrow)','catEyebrow', dc.eyebrow || 'EXPLORE THE STORE')}
+    ${field('Section heading','catHeading', dc.heading || 'Shop by category.')}
+    <div class="field"><label>Section background colour</label>${colorPicker('catBg', dc.bg || data.bg)}${colorChoices('catBg')}</div>
+    <hr><h3>Category tiles</h3>
+    ${dc.tiles.map((tile, idx) => `
+      <div class="card-edit" data-tile="${idx}">
+        <div style="font-weight:800;margin-bottom:8px">Tile ${idx + 1}</div>
+        ${field('Tile ' + (idx + 1) + ' title','catTitle' + idx, tile.title)}
+        <div class="field">
+          <label>Tile ${idx + 1} image</label>
+          <div class="image-field">
+            <img id="preview_catImg${idx}" src="${safe(tile.img || fallbackTiles[idx] || defaultImage)}" class="image-preview" onerror="this.src='${defaultImage}'">
+            <div class="image-field-actions">
+              <button type="button" class="btn outline" onclick="openImagePicker('catImg${idx}','preview_catImg${idx}')">⬆ Upload / Choose image</button>
+              <input type="text" id="catImg${idx}" value="${safe(tile.img || '')}" placeholder="Leave blank to use product image #${idx + 1}" oninput="$('preview_catImg${idx}').src=this.value">
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+    <button class="btn primary" onclick="applyCategories()">Apply category changes</button>
+  `);
+}
+function applyCategories() {
+  const dc = data.categories || clone(DEFAULT_DATA.categories);
+  dc.eyebrow = val('catEyebrow');
+  dc.heading = val('catHeading');
+  dc.bg = val('catBg') === data.bg ? '' : val('catBg');
+  dc.tiles = dc.tiles.map((tile, idx) => ({
+    title: val('catTitle' + idx),
+    img: val('catImg' + idx).trim()
+  }));
+  data.categories = dc;
+  render(); save(); closeModal(); notify('Shop by category updated.');
+}
+
+function editStory(e) {
+  if (preview) return;
+  e.stopPropagation();
+  const ds = data.story || clone(DEFAULT_DATA.story);
+  const storyImg = ds.img || (data.sections[1]?.products[0]?.img) || (data.hero.images && data.hero.images[0]) || defaultImage;
+  modal('Edit Story section', `
+    <div class="editor-note">Controls the “Story” block on the homepage.</div>
+    ${field('Eyebrow (store name)','stEyebrow', ds.eyebrow || data.name)}
+    ${field('Story heading','stHeading', ds.heading)}
+    <div class="field"><label>Story description</label><textarea id="stText">${safe(ds.text)}</textarea></div>
+    ${field('Button text','stButton', ds.button)}
+    <div class="field"><label>Story background colour</label>${colorPicker('stBg', ds.bg || data.bg)}${colorChoices('stBg')}</div>
+    <div class="field">
+      <label>Story image</label>
+      <div class="image-field">
+        <img id="preview_stImg" src="${safe(storyImg)}" class="image-preview" onerror="this.src='${defaultImage}'">
+        <div class="image-field-actions">
+          <button type="button" class="btn outline" onclick="openImagePicker('stImg','preview_stImg')">⬆ Upload / Choose image</button>
+          <input type="text" id="stImg" value="${safe(ds.img || '')}" placeholder="Leave blank to use product image from section 2" oninput="$('preview_stImg').src=this.value">
+        </div>
+      </div>
+    </div>
+    <button class="btn primary" onclick="applyStory()">Apply story changes</button>
+  `);
+}
+function applyStory() {
+  const ds = data.story || clone(DEFAULT_DATA.story);
+  ds.eyebrow = val('stEyebrow');
+  ds.heading = val('stHeading');
+  ds.text = val('stText');
+  ds.button = val('stButton');
+  ds.bg = val('stBg') === data.bg ? '' : val('stBg');
+  ds.img = val('stImg').trim();
+  data.story = ds;
+  render(); save(); closeModal(); notify('Story section updated.');
+}
+
+function editHero(e) {
+  if (preview) return;
+  e.stopPropagation();
+  const currentImg = (data.hero.images && data.hero.images[0]) || '';
+  modal('Edit hero section', `
+    ${field('Hero heading','editHeroTitle',data.hero.title)}
+    <div class="field"><label>Hero description</label><textarea id="editHeroText">${safe(data.hero.text)}</textarea></div>
+    ${field('Hero button text','editHeroBtn',data.hero.button)}
+    <div class="field"><label>Hero background</label>${colorPicker('editHeroBg',data.hero.bg||data.bg)}</div>
+    <div class="field"><label>Hero text colour</label>${colorPicker('editHeroColor',data.hero.color||data.ink)}</div>
+    <div class="field"><label>Hero button background</label>${colorPicker('editHeroButtonBg',data.hero.buttonBg||data.ink)}</div>
+    <div class="field"><label>Hero button text colour</label>${colorPicker('editHeroButtonColor',data.hero.buttonColor||data.bg)}</div>
+    <div class="field"><label>Image fitting</label><select id="editHeroFit"><option value="contain" ${data.hero.fit==='contain'?'selected':''}>Fit entire image (contain)</option><option value="cover" ${data.hero.fit==='cover'?'selected':''}>Fill image area (cover)</option></select></div>
+    <div class="field">
+      <label>Hero image</label>
+      <div class="image-field">
+        <img id="preview_editHeroImageUrl" src="${safe(currentImg || defaultImage)}" class="image-preview" onerror="this.src='${defaultImage}'">
+        <div class="image-field-actions">
+          <button type="button" class="btn outline" onclick="openImagePicker('editHeroImageUrl','preview_editHeroImageUrl')">⬆ Upload / Choose image</button>
+          <input type="text" id="editHeroImageUrl" value="${safe(currentImg)}" placeholder="Or paste image URL" oninput="$('preview_editHeroImageUrl').src=this.value">
+        </div>
+      </div>
+    </div>
+    <div class="editor-note">Recommended size: 900 × 700 px.</div>
+    <button class="btn primary" onclick="applyHero()">Apply changes</button>
+  `);
+}
+async function applyHero() {
+  data.hero.title = val('editHeroTitle');
+  data.hero.text = val('editHeroText');
+  data.hero.button = val('editHeroBtn');
+  data.hero.bg = val('editHeroBg') || data.bg;
+  data.hero.color = val('editHeroColor') || data.ink;
+  data.hero.buttonBg = val('editHeroButtonBg') || data.ink;
+  data.hero.buttonColor = val('editHeroButtonColor') || data.bg;
+  data.hero.fit = val('editHeroFit') || 'cover';
+
+  const urlFromInput = val('editHeroImageUrl').trim();
+  if (urlFromInput) data.hero.images = [urlFromInput];
+
+  render(); save(); closeModal(); notify('Hero section updated.');
+}
+
+function editSection(id, e) {
+  if (preview) return;
+  e.stopPropagation();
+  const s = data.sections.find(x => x.id === id); if (!s) return;
+  modal('Edit section: ' + s.name, `
+    ${field('Section name / heading','sname',s.name)}
+    <div class="field"><label>Section background colour</label>${colorPicker('sbg',s.bg)}${colorChoices('sbg')}</div>
+    <div class="field"><label>Number of products per row (columns)</label><input id="scols" type="number" min="1" max="6" value="${s.columns||4}"></div>
+    <div class="field"><label>Number of products to display on homepage</label><input type="number" min="0" max="${s.products.length}" id="shomeCount" value="${s.homeCount||s.products.length}" ${s.allHome?'disabled':''}><label class="choice"><input type="checkbox" id="sall" ${s.allHome?'checked':''}> Display ALL available products on homepage</label></div>
+    <label class="choice"><input type="checkbox" id="shide" ${s.hide?'checked':''}> Hide this section from homepage</label>
+    <div class="field"><button class="btn outline" onclick="manageProducts('${safe(id)}')">Manage products (${s.products.length}) →</button></div>
+    <div class="field"><button class="btn outline" onclick="editButtons()">Edit Buy Now button design →</button></div>
+    <button class="btn primary" onclick="applySection('${safe(id)}')">Apply section changes</button>
+  `);
+  $('sall').onchange = () => { $('shomeCount').disabled = $('sall').checked; };
+}
+function applySection(id) {
+  const s = data.sections.find(x => x.id === id);
+  s.name = val('sname') || s.name;
+  s.bg = val('sbg');
+  s.columns = Math.max(1, Math.min(6, +val('scols')||4));
+  s.allHome = $('sall').checked;
+  s.homeCount = s.allHome ? s.products.length : Math.max(0, Math.min(s.products.length, +val('shomeCount')||0));
+  s.hide = $('shide').checked;
+  render(); save(); closeModal();
+}
+
+function editFooter(e) {
+  if (preview) return;
+  e.stopPropagation();
+  modal('Edit footer', `
+    ${field('Footer store name','fname',data.name)}
+    <div class="field"><label>Footer description</label><textarea id="fabout">${safe(data.footer.about)}</textarea></div>
+    <div class="field"><label>Footer background colour</label>${colorPicker('fbg',data.footer.bg)}${colorChoices('fbg')}</div>
+    <div class="field"><label>Footer text colour</label>${colorPicker('fcolor',data.footer.color)}</div>
+    <hr><h3>Social media</h3>
+    <p class="editor-note">Only icons with a link will appear in your footer. Paste the full profile URL or your WhatsApp number link.</p>
+    <div id="socialEditor">${Object.entries(data.footer.social).map(([k,v])=>`<div class="social-row"><b>${k}</b><input id="social${k}" placeholder="Paste ${k} profile URL" value="${safe(v)}"></div>`).join('')}</div>
+    <hr><h3>Customer care pages</h3>
+    <p class="editor-note">Tick a page to show it in your footer. Click ✎ Edit to change its content. These are the only footer links that will appear.</p>
+    <div id="customerEditor">${Object.entries(data.pages).map(([k,v])=>`<div class="choice" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="enable${key(k)}" ${v.enabled?'checked':''} data-page="${safe(k)}" onchange="toggleCustomer(this.dataset.page)"><span style="flex:1;font-weight:700">${safe(k)}</span><button class="btn light" data-page="${safe(k)}" onclick="editCustomerPage(this.dataset.page)">✎ Edit</button></div>`).join('')}</div>
+    <button class="btn outline" onclick="addCustomerPage()">＋ Add customer care page</button>
+    <p><button class="btn primary" onclick="applyFooter()">Apply footer changes</button></p>
+  `);
+}
+function key(s) { return s.replace(/[^a-z0-9]/gi, ''); }
+function editCustomerPage(name) {
+  if (!data.pages[name]) return;
+  try {
+    data.footer.about = val('fabout');
+    data.footer.bg = val('fbg');
+    data.footer.color = val('fcolor');
+    Object.keys(data.footer.social).forEach(k => { const v = val('social'+k); if (v !== undefined) data.footer.social[k] = v; });
+    data.name = val('fname') || data.name;
+    save();
+  } catch (e) {}
+  if (name === 'Contact Us') editContact();
+  else editLegal(name);
+}
+function toggleCustomer(name) {
+  const el = $('enable'+key(name));
+  const enabled = el ? el.checked : false;
+  data.pages[name].enabled = enabled;
+
+  // Save footer changes first so nothing is lost
+  try {
+    data.footer.about = val('fabout');
+    data.footer.bg = val('fbg');
+    data.footer.color = val('fcolor');
+    Object.keys(data.footer.social).forEach(k => { const v = val('social'+k); if (v !== undefined) data.footer.social[k] = v; });
+    data.name = val('fname') || data.name;
+    Object.keys(data.pages).forEach(k => {
+      const el2 = $('enable'+key(k));
+      if (el2) data.pages[k].enabled = el2.checked;
+    });
+    save();
+  } catch (e) {}
+
+  renderFooterLinks();
+  if (!enabled) return;
+  if (name === 'Contact Us') editContact();
+  else editLegal(name);
+}
+function editContact() {
+  const p = data.pages['Contact Us'];
+  modal('Edit Contact Us', `
+    <p class="editor-note">Only the contact details you enter will be displayed to customers.</p>
+    ${field('Phone number','cphone',p.phone)}
+    ${field('Email address','cemail',p.email,'email')}
+    ${field('Business address','caddress',p.address)}
+    <div class="field"><label>Additional contact information</label><textarea id="cextra">${safe(p.extra)}</textarea></div>
+    <button class="btn primary" onclick="applyContact()">Apply Contact Us</button>
+  `);
+}
+function applyContact() {
+  data.pages['Contact Us'] = { ...data.pages['Contact Us'], phone: val('cphone'), email: val('cemail'), address: val('caddress'), extra: val('cextra'), enabled: true };
+  renderFooterLinks(); save(); closeModal(); notify('Contact Us page updated.');
+}
+function addCustomerPage() {
+  modal('Add customer care page', `
+    ${field('Page name','newCustomerName','Shipping Information')}
+    <div class="editor-note">This page will appear in the footer once you tick it.</div>
+    <button class="btn primary" onclick="applyNewCustomerPage()">Create page</button>
+  `);
+}
+function applyNewCustomerPage() {
+  const n = val('newCustomerName').trim();
+  if (!n) { notify('Enter a page name.'); return; }
+  if (data.pages[n]) { notify('A page with that name already exists.'); return; }
+  data.pages[n] = { enabled: true, content: '<h1>' + safe(n) + '</h1><p>Write your content here.</p>' };
+  save(); closeModal(); editFooter({ stopPropagation(){} });
+  notify('Page created. Click ✎ Edit to add content.');
+}
+function applyFooter() {
+  data.footer.about = val('fabout');
+  data.footer.bg = val('fbg');
+  data.footer.color = val('fcolor');
+  Object.keys(data.footer.social).forEach(k => data.footer.social[k] = val('social'+k));
+  data.name = val('fname') || data.name;
+  Object.keys(data.pages).forEach(k => {
+    const el = $('enable'+key(k));
+    if (el) data.pages[k].enabled = el.checked;
+  });
+  render(); save(); closeModal();
+}
+function socialLinksHTML() {
+  const social = data.footer.social || {};
+  const entries = Object.entries(social).filter(([, v]) => v && String(v).trim());
+  if (!entries.length) return '';
+  return `<div class="footer-social" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">${entries.map(([k, v]) => {
+    let href = String(v).trim();
+    if (k === 'WhatsApp') {
+      const digits = href.replace(/\D/g, '');
+      href = digits ? 'https://wa.me/' + digits : href;
+    } else if (!/^https?:\/\//i.test(href)) {
+      href = 'https://' + href;
+    }
+    return `<a href="${safe(href)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;font-size:11px;opacity:.8">${safe(k)}</a>`;
+  }).join('')}</div>`;
+}
+function renderFooterLinks() {
+  const links = Object.entries(data.pages)
+    .filter(([,v]) => v.enabled)
+    .map(([k]) => `<a data-page="${safe(k)}" style="color:inherit;text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openCustomerPage(this.dataset.page)">${safe(k)}</a>`)
+    .join('');
+  document.querySelectorAll('#customerLinks').forEach(el => el.innerHTML = links);
+}
+
+function editButtons() {
+  modal('Buy Now button design', `
+    ${field('Button text','btText',data.button.text)}
+    <div class="field"><label>Button background colour</label>${colorPicker('btBg',data.button.bg)}${colorChoices('btBg')}</div>
+    <div class="field"><label>Button text colour</label>${colorPicker('btColor',data.button.color)}${colorChoices('btColor')}</div>
+    <div class="field"><label>Button shape</label><select id="btShape"><option value="0" ${data.button.shape==='0'?'selected':''}>Square</option><option value="7px" ${data.button.shape==='7px'?'selected':''}>Rounded</option><option value="25px" ${data.button.shape==='25px'?'selected':''}>Pill shape</option></select></div>
+    <button class="btn primary" onclick="data.button={text:val('btText'),bg:val('btBg'),color:val('btColor'),shape:val('btShape')};render();save();closeModal()">Apply button design</button>
+  `);
+}
+
+// ============================================================
+// 12. PRODUCT MANAGEMENT
+// ============================================================
+function manageProducts(id) {
+  const s = data.sections.find(x => x.id === id);
+  modal('Manage products – ' + s.name, `
+    <div id="productEditors">${s.products.map((p,i)=>productEditor(p,i)).join('')}</div>
+    <button class="btn outline" onclick="newProductEditor()">＋ Add product</button>
+    <p><button class="btn primary" onclick="saveProducts('${safe(id)}')">Save products</button></p>
+  `);
+}
+function productEditor(p, i) {
+  return `<div class="card-edit" data-product="${i}">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img id="thumb_pi${i}" src="${safe(p.img)}" onerror="this.src='https://placehold.co/500x400?text=Product'">
+      <b>Product ${i+1}</b>
+      <button class="btn light" style="margin-left:auto" onclick="this.closest('.card-edit').remove()">Remove</button>
+    </div>
+    ${field('Product name','pn'+i,p.name)}
+    ${field('Product price','pp'+i,p.price,'number')}
+    <div class="field">
+      <label>Product image</label>
+      <div class="image-field">
+        <img id="preview_pi${i}" src="${safe(p.img)}" class="image-preview" onerror="this.src='https://placehold.co/500x400?text=Product'">
+        <div class="image-field-actions">
+          <button type="button" class="btn outline" onclick="openImagePicker('pi${i}','preview_pi${i}')">⬆ Upload / Choose image</button>
+          <input type="text" id="pi${i}" value="${safe(p.img)}" placeholder="Or paste image URL" oninput="$('preview_pi${i}').src=this.value;$('thumb_pi${i}').src=this.value">
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function newProductEditor() {
+  const i = 'new' + Date.now();
+  $('productEditors').insertAdjacentHTML('beforeend', productEditor({name:'New Product', price:10000, img:'https://placehold.co/500x400?text=Product'}, i));
+  addEditorHelpButtons();
+}
+async function saveProducts(id) {
+  const s = data.sections.find(x => x.id === id), out = [];
+  try {
+    for (const card of document.querySelectorAll('.card-edit')) {
+      const i = card.dataset.product;
+      const name = $('pn'+i)?.value;
+      const price = $('pp'+i)?.value;
+      const img = $('pi'+i)?.value || '';
+      if (name === undefined) continue;
+      const existing = s.products.find(p => p.id === i);
+      out.push({ id: existing?.id || 'p'+Date.now()+Math.random().toString(16).slice(2), name, price:+price||0, img });
+    }
+    s.products = out;
+    s.homeCount = Math.min(s.homeCount||out.length, s.products.length);
+    if (s.allHome) s.homeCount = s.products.length;
+    render(); save(); closeModal(); notify('Products saved.');
+  } catch(err) { notify('Could not save one of the product images.'); }
+}
+
+// ============================================================
+// 13. WORD-STYLE DOCUMENT EDITOR
+// ============================================================
+function samplePrivacy() {
+  return `<h1>Privacy Policy</h1><p><strong>Last updated:</strong> 1 January 2026</p><p>This Privacy Policy explains how ${safe(data.name)} collects, uses, stores and protects your personal information.</p><h2>1. Information We Collect</h2><p>We collect information you provide when you place an order or contact us.</p><h2>2. How We Use Your Information</h2><p>To process orders, communicate with you and improve our services.</p><h2>3. Contact</h2><p>Reach us using the details on our Contact Us page.</p>`;
+}
+function sampleTerms() {
+  return `<h1>Terms and Conditions</h1><p><strong>Last updated:</strong> 1 January 2026</p><p>Welcome to ${safe(data.name)}. By using our website you agree to these Terms.</p><h2>1. Orders</h2><p>Orders are confirmed upon payment confirmation.</p><h2>2. Delivery</h2><p>Delivery times and fees are discussed at checkout or via WhatsApp.</p><h2>3. Contact</h2><p>Reach us using the details on our Contact Us page.</p>`;
+}
+
+function editorDocument(pageNameJSON, contentJSON) {
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Document Editor</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;font-size:14px;color:#242424;background:#e8e8e8}
+button,select,input{font-family:inherit;font-size:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+#app{display:flex;flex-direction:column;height:100vh}
+#toolbar{flex:0 0 auto;background:#fff;border-bottom:1px solid #e1e1e1;padding:6px 8px 8px;display:flex;flex-direction:column;gap:6px;position:relative;z-index:20}
+.tb-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tb-sep{width:1px;height:22px;background:#e1e1e1;margin:0 2px}
+.tb-btn{flex-shrink:0;height:38px;min-width:38px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;color:#242424}
+.tb-btn:hover{background:#f0f0f0}
+.tb-btn.active{background:#dce9f9;border-color:#b8d1ed}
+.tb-btn svg{width:20px;height:20px}
+.tb-btn .lbl{font-size:15px;font-weight:500;font-family:Georgia,serif}
+.tb-btn.bold .lbl{font-weight:800}
+.tb-btn.italic .lbl{font-style:italic}
+.tb-btn.underline .lbl{text-decoration:underline}
+.tb-select{flex-shrink:0;height:34px;border:1px solid #d6d6d6;border-radius:4px;background:#fff;font-size:13px;padding:0 22px 0 6px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#666 50%),linear-gradient(135deg,#666 50%,transparent 50%);background-position:calc(100% - 12px) 15px,calc(100% - 8px) 15px;background-size:4px 4px;background-repeat:no-repeat}
+.tb-select.font{width:140px}.tb-select.size{width:72px}
+#editorWrap{flex:1;overflow:auto;background:#e8e8e8;display:flex;justify-content:center}
+#editor{position:relative;width:100%;max-width:816px;min-height:100%;background:#fff;padding:64px 72px;outline:none;font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:11pt;line-height:1.5;color:#000;overflow-wrap:break-word}
+#editor p{margin:0 0 8pt}
+#editor h1,#editor h2,#editor h3{margin:12pt 0 6pt;line-height:1.25}
+#editor ul,#editor ol{margin:0 0 8pt;padding-left:28px}
+#statusbar{flex:0 0 auto;height:28px;background:#f3f3f3;border-top:1px solid #d6d6d6;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:11.5px;color:#555}
+.tb-btn.apply-btn{background:#185abd;border-color:#185abd;color:#fff;font-size:13px;font-weight:600;padding:0 16px;margin-left:auto}
+.tb-btn.clear-all-btn{font-size:13px;color:#a4262c;padding:0 10px}
+.color-grid{display:grid;grid-template-columns:repeat(10,22px);gap:4px}
+.color-grid button{width:22px;height:22px;border-radius:3px;border:1px solid rgba(0,0,0,.12);padding:0}
+.popover{position:fixed;z-index:100;background:#fff;border:1px solid #d0d0d0;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px}
+</style></head><body>
+<div id="app">
+ <header id="toolbar">
+  <div class="tb-row">
+   <button class="tb-btn" data-action="undo" title="Undo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h9a4 4 0 0 1 0 8H8"/><path d="M7 4 4 7l3 3"/></svg></button>
+   <button class="tb-btn" data-action="redo" title="Redo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 7H7a4 4 0 0 0 0 8h5"/><path d="M13 4l3 3-3 3"/></svg></button>
+   <div class="tb-sep"></div>
+   <select class="tb-select font" id="fontFamily" title="Font"></select>
+   <select class="tb-select size" id="fontSize" title="Size"></select>
+   <div class="tb-sep"></div>
+   <button class="tb-btn bold" data-action="bold"><span class="lbl">B</span></button>
+   <button class="tb-btn italic" data-action="italic"><span class="lbl">I</span></button>
+   <button class="tb-btn underline" data-action="underline"><span class="lbl">U</span></button>
+   <button class="tb-btn" data-action="color" title="Text color"><svg viewBox="0 0 20 20"><path d="M5.2 14.5 10 3.5l4.8 11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 10.5h6" stroke="currentColor" stroke-width="1.6"/><rect id="colorBar" x="3" y="16.3" width="14" height="2.5" fill="#c00000"/></svg></button>
+   <button class="tb-btn" data-action="clear">Clear</button>
+  </div>
+  <div class="tb-row">
+   <select class="tb-select" id="styleSelect" style="width:124px">
+    <option value="Normal">Normal</option><option value="Title">Title</option><option value="Subtitle">Subtitle</option><option value="Heading 1">Heading 1</option><option value="Heading 2">Heading 2</option><option value="Heading 3">Heading 3</option><option value="Quote">Quote</option>
+   </select>
+   <div class="tb-sep"></div>
+   <button class="tb-btn" data-action="alignLeft"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5h14M3 8.5h9M3 12.5h14M3 16.5h9"/></svg></button>
+   <button class="tb-btn" data-action="alignCenter"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5h14M5.5 8.5h9M3 12.5h14M5.5 16.5h9"/></svg></button>
+   <button class="tb-btn" data-action="alignRight"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5h14M8 8.5h9M3 12.5h14M8 16.5h9"/></svg></button>
+   <button class="tb-btn" data-action="bulletList">• List</button>
+   <button class="tb-btn" data-action="numberList">1. List</button>
+   <button class="tb-btn clear-all-btn" id="clearAllBtn">Clear all</button>
+   <button class="tb-btn apply-btn" id="applyNowBtn">Apply Now</button>
+  </div>
+ </header>
+ <div id="editorWrap"><div id="editor" contenteditable="true" spellcheck="true"></div></div>
+ <footer id="statusbar"><span id="wordCount">0 words</span><span id="charCount">0 characters</span></footer>
+</div>
+<input type="file" id="imageInput" accept="image/*" hidden>
+<div id="toast" style="position:fixed;left:50%;bottom:44px;transform:translate(-50%,12px);background:#323130;color:#fff;padding:9px 16px;border-radius:5px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:300"></div>
+<script>
+(function(){
+  'use strict';
+  const PAGE_NAME = ${pageNameJSON};
+  const INITIAL_CONTENT = ${contentJSON};
+  const FONTS = ['Calibri','Arial','Georgia','Times New Roman','Verdana','Tahoma','Trebuchet MS','Courier New','Impact','Comic Sans MS','Palatino Linotype','Segoe UI'];
+  const SIZES = [8,10,11,12,14,16,18,20,22,24,28,32,36,48,72];
+  const COLORS = ['#000000','#44546a','#e7e6e6','#4472c4','#ed7d31','#a5a5a5','#ffc000','#5b9bd5','#70ad47','#264478','#c00000','#ff0000','#ffc000','#ffff00','#92d050','#00b050','#00b0f0','#0070c0','#002060','#7030a0','#ffffff','#f2f2f2','#808080','#d4af37'];
+  const STYLE_MAP = {'Normal':'p','Title':'h1','Subtitle':'p','Heading 1':'h1','Heading 2':'h2','Heading 3':'h3','Quote':'blockquote'};
+  const editor = document.getElementById('editor');
+  const fontFamily = document.getElementById('fontFamily');
+  const fontSize = document.getElementById('fontSize');
+  const styleSelect = document.getElementById('styleSelect');
+  const wordCountEl = document.getElementById('wordCount');
+  const charCountEl = document.getElementById('charCount');
+  const imageInput = document.getElementById('imageInput');
+  const colorBar = document.getElementById('colorBar');
+  const toastEl = document.getElementById('toast');
+
+  FONTS.forEach(f => { const o = document.createElement('option'); o.value=f; o.textContent=f; if(f==='Calibri') o.selected=true; fontFamily.appendChild(o); });
+  SIZES.forEach(s => { const o = document.createElement('option'); o.value=s; o.textContent=s; if(s===11) o.selected=true; fontSize.appendChild(o); });
+
+  let savedRange = null;
+  function saveSelection(){ const sel = window.getSelection(); if(!sel||sel.rangeCount===0)return; const r=sel.getRangeAt(0); if(editor.contains(r.commonAncestorContainer)||r.commonAncestorContainer===editor) savedRange=r.cloneRange(); }
+  function restoreSelection(){ if(!savedRange)return false; if(document.activeElement!==editor) editor.focus({preventScroll:true}); const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); return true; }
+  document.addEventListener('selectionchange', () => { const sel=window.getSelection(); if(sel&&sel.rangeCount>0&&(editor.contains(sel.anchorNode)||sel.anchorNode===editor)) saveSelection(); });
+
+  function applyCommand(fn){ if(!restoreSelection())return; try{fn();}catch(e){} saveSelection(); updateStatus(); }
+  function exec(cmd, value){ applyCommand(()=>{ try{document.execCommand(cmd,false,value!=null?value:null);}catch(e){} }); }
+  function applyFontSize(size){ applyCommand(()=>{ document.execCommand('styleWithCSS',false,true); document.execCommand('fontSize',false,'7'); editor.querySelectorAll('font[size="7"]').forEach(f => { const s=document.createElement('span'); s.style.fontSize=parseFloat(size)+'pt'; while(f.firstChild) s.appendChild(f.firstChild); f.parentNode.replaceChild(s,f); }); }); }
+  function applyFontFamily(name){ applyCommand(()=>{ document.execCommand('styleWithCSS',false,true); document.execCommand('fontName',false,name); }); }
+  function applyColor(color){ applyCommand(()=>{ document.execCommand('styleWithCSS',false,true); document.execCommand('foreColor',false,color); colorBar.setAttribute('fill',color); }); }
+  function applyStyle(name){ applyCommand(()=>{ const tag = STYLE_MAP[name]||'p'; try{document.execCommand('formatBlock',false,tag);}catch(e){} }); }
+
+  const ACTIONS = {
+    undo: () => document.execCommand('undo'),
+    redo: () => document.execCommand('redo'),
+    bold: () => exec('bold'), italic: () => exec('italic'), underline: () => exec('underline'),
+    alignLeft: () => exec('justifyLeft'), alignCenter: () => exec('justifyCenter'), alignRight: () => exec('justifyRight'),
+    bulletList: () => exec('insertUnorderedList'), numberList: () => exec('insertOrderedList'),
+    clear: () => { applyCommand(()=>{ document.execCommand('removeFormat'); document.execCommand('formatBlock',false,'p'); }); },
+    color: (btn) => openColorPopover(btn),
+    image: () => imageInput.click()
+  };
+  document.querySelectorAll('.tb-btn[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => { saveSelection(); const fn = ACTIONS[btn.dataset.action]; if(fn) fn(btn); });
+  });
+  fontFamily.addEventListener('change', e => applyFontFamily(e.target.value));
+  fontSize.addEventListener('change', e => applyFontSize(e.target.value));
+  styleSelect.addEventListener('change', e => applyStyle(e.target.value));
+  imageInput.addEventListener('change', e => { const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{ if(!restoreSelection()) editor.insertAdjacentHTML('beforeend', '<img src="'+ev.target.result+'">'); else document.execCommand('insertHTML',false,'<img src="'+ev.target.result+'">'); saveSelection(); updateStatus(); }; r.readAsDataURL(f); e.target.value=''; });
+
+  let popover = null;
+  function closePopover(){ if(popover){popover.remove();popover=null;} }
+  document.addEventListener('mousedown', e => { if(popover && !popover.contains(e.target)) closePopover(); }, true);
+  function openColorPopover(anchor){ closePopover(); const el=document.createElement('div'); el.className='popover'; const grid=document.createElement('div'); grid.className='color-grid'; COLORS.forEach(c => { const b=document.createElement('button'); b.style.background=c; b.addEventListener('click',()=>{ applyColor(c); closePopover(); }); grid.appendChild(b); }); el.appendChild(grid); document.body.appendChild(el); const r=anchor.getBoundingClientRect(); el.style.left=Math.min(r.left, window.innerWidth-260)+'px'; el.style.top=(r.bottom+6)+'px'; popover=el; }
+
+  function updateStatus(){ const text = editor.innerText.trim(); const words = text ? text.split(/\\s+/).filter(Boolean).length : 0; wordCountEl.textContent = words + ' words'; charCountEl.textContent = text.length + ' characters'; }
+
+  document.addEventListener('keydown', e => { const mod = e.ctrlKey||e.metaKey; if(!mod)return; const k=e.key.toLowerCase(); if(k==='b'){e.preventDefault();exec('bold');} else if(k==='i'){e.preventDefault();exec('italic');} else if(k==='u'){e.preventDefault();exec('underline');} });
+
+  let toastTimer = null;
+  function toast(msg){ toastEl.textContent=msg; toastEl.style.opacity=1; toastEl.style.transform='translate(-50%,0)'; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ toastEl.style.opacity=0; toastEl.style.transform='translate(-50%,12px)'; }, 1800); }
+
+  function applyNow(){ const html = editor.innerHTML; try { if(window.opener && !window.opener.closed && typeof window.opener.applyEditorContent === 'function'){ window.opener.applyEditorContent(PAGE_NAME, html); window.close(); return; } } catch(err){} toast('Could not connect to the builder.'); }
+  document.getElementById('applyNowBtn').addEventListener('click', applyNow);
+  document.getElementById('clearAllBtn').addEventListener('click', () => { if(!confirm('Clear all text?'))return; editor.innerHTML='<p><br></p>'; updateStatus(); });
+
+  editor.innerHTML = (INITIAL_CONTENT && INITIAL_CONTENT.trim()) ? INITIAL_CONTENT : '<p><br></p>';
+  updateStatus();
+})();
+<\/script>
+</body></html>`;
+}
+
+function applyEditorContent(name, html) {
+  if (!data.pages[name]) return;
+  data.pages[name].content = html;
+  renderFooterLinks();
+  save();
+  notify(name + ' saved to your website.');
+}
+function editLegal(name) {
+  const page = data.pages[name];
+  if (!page) { notify('Page not found.'); return; }
+  let win = null;
+  try { win = window.open('', '_blank'); } catch(e) {}
+  if (!win) { notify('Please allow pop-ups so the document editor can open.'); return; }
+  const pageJson = JSON.stringify(name).replace(/</g, '\\u003c');
+  const contentJson = JSON.stringify(page.content || '').replace(/</g, '\\u003c');
+  try { win.document.open(); win.document.write(editorDocument(pageJson, contentJson)); win.document.close(); }
+  catch(e) { notify('The editor could not be opened.'); return; }
+  try { win.focus(); } catch(e) {}
+}
+
+// ============================================================
+// 14. NAVIGATION / PAGES
+// ============================================================
+function navigate(id) {
+  const n = data.nav.find(x => x.id === id); if (!n) return;
+  if (n.mode === 'home') { home(); return; }
+  const targets = n.targets.map(t => data.sections.find(s => s.id === t)).filter(Boolean);
+  if (!targets.length) { notify('No sections have been assigned to this navigation.'); return; }
+  if (n.mode === 'scroll') {
+    home();
+    setTimeout(() => { const el = document.getElementById(targets[0].id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50);
+  } else {
+    showPage(n.name, targets.map(s => sectionPageHTML(s)).join('<hr>'));
+  }
+}
+function sectionPageHTML(s) {
+  return `<h2>${safe(s.name)}</h2><div class="page-products">${s.products.map(p => productHTML(p, s.id)).join('')}</div>`;
+}
+function viewAll(id, e) {
+  e.stopPropagation();
+  const s = data.sections.find(x => x.id === id);
+  showPage(s.name, `<div class="page-products">${s.products.map(p => productHTML(p, id)).join('')}</div>`);
+}
+function showPage(name, html) {
+  activePage = name;
+  $('store').style.display = 'none';
+  $('pageView').style.display = 'block';
+  $('pageView').innerHTML = `<div class="page-top"><h2>${safe(name)}</h2><button class="btn light" onclick="home()">← Back to store</button></div><div style="padding:25px 0">${html}</div>`;
+  refreshCartControls();
+  window.scrollTo(0, 0);
+}
+function home() { $('pageView').style.display = 'none'; $('store').style.display = 'block'; window.scrollTo(0, 0); }
+function openCustomerPage(name) {
+  const p = data.pages[name]; if (!p) return;
+  if (name === 'Contact Us') {
+    const c = [];
+    if (p.phone) c.push('<p><b>Phone:</b> ' + safe(p.phone) + '</p>');
+    if (p.email) c.push('<p><b>Email:</b> ' + safe(p.email) + '</p>');
+    if (p.address) c.push('<p><b>Address:</b> ' + safe(p.address) + '</p>');
+    if (p.extra) c.push('<p>' + safe(p.extra) + '</p>');
+    showPage(name, c.join('') || '<p>Contact information is not available.</p>');
+  } else showPage(name, p.content || '<h1>' + safe(name) + '</h1>');
+}
+
+// ============================================================
+// 15. CART & CHECKOUT
+// ============================================================
+function addCart(sid, pid) {
+  const s = data.sections.find(x => x.id === sid);
+  const p = s?.products.find(x => x.id === pid);
+  if (!p) return;
+  const existing = cart.find(x => x.sid === sid && x.pid === pid);
+  if (existing) existing.quantity++;
+  else cart.push({ sid, pid, quantity: 1, name: p.name, price: Number(p.price), img: p.img });
+  updateCartCount(); refreshCartControls(); notify('Product added to cart.');
+}
+function changeQuantity(sid, pid, amount) {
+  const item = cart.find(x => x.sid === sid && x.pid === pid);
+  if (!item) return;
+  item.quantity += amount;
+  if (item.quantity <= 0) cart = cart.filter(x => !(x.sid === sid && x.pid === pid));
+  updateCartCount(); refreshCartControls();
+  if ($('modal').classList.contains('show') && $('modalTitle').textContent === 'Shopping cart') openCart();
+}
+function openCart(e) {
+  if (e) e.stopPropagation();
+  const total = cart.reduce((a, p) => a + p.price * p.quantity, 0);
+  modal('Shopping cart', `
+    ${cart.length ? cart.map(p => `<div class="cart-row"><img src="${safe(p.img)}"><div><b>${safe(p.name)}</b><p>${money(p.price)} each</p><div class="cart-qty"><button onclick="changeQuantity('${p.sid}','${p.pid}',-1)">−</button><strong>${p.quantity}</strong><button onclick="changeQuantity('${p.sid}','${p.pid}',1)">+</button></div></div><button class="cart-remove" onclick="removeCart('${p.sid}','${p.pid}')">Remove</button></div>`).join('') : '<div class="empty">Your shopping cart is empty.</div>'}
+    <h3 style="display:flex;justify-content:space-between;margin-top:20px">Total <span>${money(total)}</span></h3>
+    <button class="btn primary" style="width:100%" ${cart.length?'':'disabled'} onclick="checkout()">Proceed to checkout →</button>
+  `);
+}
+function removeCart(sid, pid) {
+  cart = cart.filter(p => !(p.sid === sid && p.pid === pid));
+  updateCartCount(); refreshCartControls(); openCart();
+}
+function checkout() {
+  const total = cart.reduce((a, p) => a + p.price * p.quantity, 0);
+  modal('Payment and order confirmation', `
+    <h3>Make payment to</h3>
+    <div class="card-edit" style="line-height:2">
+      <b>Bank:</b> ${safe(data.settings.bank)}<br>
+      <b>Account name:</b> ${safe(data.settings.accountName)}<br>
+      <b>Account number:</b> <strong>${safe(data.settings.account)}</strong><br>
+      <button class="btn light" onclick="copyAccount()">Copy account number</button>
+    </div>
+    <h3>Order summary</h3>
+    ${cart.map(p => `<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:13px"><span>${safe(p.name)} × ${p.quantity}</span><b>${money(p.price * p.quantity)}</b></div>`).join('')}
+    <h2 style="display:flex;justify-content:space-between">Total <span>${money(total)}</span></h2>
+    <p class="editor-note">${safe(data.settings.delivery)}</p>
+    <p style="font-size:13px">After payment, send your receipt through WhatsApp.</p>
+    <button class="btn primary" style="width:100%" onclick="sendOrder()">Send order to WhatsApp →</button>
+  `);
+}
+function copyAccount() {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(data.settings.account).then(() => notify('Account number copied')).catch(() => notify('Please copy manually.'));
+  } else notify('Please copy manually.');
+}
+function sendOrder() {
+  const total = cart.reduce((a, p) => a + p.price * p.quantity, 0);
+  const lines = cart.map((p, i) => `${i+1}. ${p.name} × ${p.quantity} - ${money(p.price * p.quantity)}\nImage: ${p.img}`).join('\n\n');
+  const msg = `Hello, I want to confirm my order from ${data.name}.\n\n${lines}\n\nTotal: ${money(total)}\nBank: ${data.settings.bank}\nAccount name: ${data.settings.accountName}\nAccount number: ${data.settings.account}\n\nI will send my payment receipt here.`;
+  const phone = (data.settings.whatsapp || '').replace(/\D/g, '');
+  if (!phone) { notify('The store has not configured a WhatsApp number.'); return; }
+  window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
+}
+
+// ============================================================
+// 16. SETTINGS / PREVIEW / PUBLISH
+// ============================================================
+function openSettings() {
+  modal('Website settings – Payments and orders', `
+    <p class="editor-note">These details are used for checkout on your store.</p>
+    ${field('Bank account number','account',data.settings.account)}
+    ${field('Bank name','bank',data.settings.bank)}
+    ${field('Account name','accountName',data.settings.accountName)}
+    ${field('WhatsApp number (international format, without +)','whatsapp',data.settings.whatsapp)}
+    <div class="field"><label>Delivery information</label><textarea id="delivery">${safe(data.settings.delivery)}</textarea></div>
+    <div class="field"><label>Currency</label><select id="currency"><option value="₦" ${data.settings.currency==='₦'?'selected':''}>Naira ₦</option><option value="$" ${data.settings.currency==='$'?'selected':''}>USD $</option><option value="£" ${data.settings.currency==='£'?'selected':''}>GBP £</option></select></div>
+    <button class="btn primary" onclick="data.settings={account:val('account'),bank:val('bank'),accountName:val('accountName'),whatsapp:val('whatsapp'),delivery:val('delivery'),currency:val('currency')};render();save();closeModal()">Save payment settings</button>
+  `);
+}
+function togglePreview() {
+  preview = !preview;
+  $('builderBar').style.display = preview ? 'none' : 'flex';
+  $('backToEditor').style.display = preview ? 'block' : 'none';
+  document.body.classList.toggle('preview-mode', preview);
+  if (preview) notify('Live customer preview is active.');
+  else { home(); render(); notify('You are back in editing mode.'); }
+}
+
+// ============================================================
+// PUBLISH PROGRESS MODAL HELPERS
+// ============================================================
+function setPublishBtnDisabled(disabled) {
+  const btn = document.getElementById('publishBtn');
+  if (btn) btn.disabled = disabled;
+}
+function showPublishModal(title) {
+  document.getElementById('publishTitle').textContent = title || 'Publishing your website...';
+  document.getElementById('publishStep').textContent = 'Preparing...';
+  document.getElementById('publishBarFill').style.width = '0%';
+  document.getElementById('publishPct').textContent = '0%';
+  document.getElementById('publishBox').classList.remove('done');
+  document.getElementById('publishOverlay').classList.add('show');
+}
+function setPublishProgress(pct, step) {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  document.getElementById('publishBarFill').style.width = p + '%';
+  document.getElementById('publishPct').textContent = p + '%';
+  if (step) document.getElementById('publishStep').textContent = step;
+}
+function finishPublishModal(title, step) {
+  document.getElementById('publishBox').classList.add('done');
+  document.getElementById('publishTitle').textContent = title || '✅ Published!';
+  setPublishProgress(100, step || 'Redirecting to dashboard...');
+}
+function hidePublishModal() {
+  document.getElementById('publishOverlay').classList.remove('show');
+}
+
+async function publish() {
+  if (isUploading) { alert('Please wait for images to finish uploading.'); return; }
+
+  let slug = prompt('Choose your store subdomain:', data.name.toLowerCase().replace(/\s+/g, '-'));
+  if (!slug) return;
+  slug = slug.toLowerCase().trim().replace(/[^a-z0-9-]/g, '');
+  if (!slug) { notify('Use letters, numbers and hyphens only.'); return; }
+
+  setPublishBtnDisabled(true);
+  showPublishModal('Publishing your website...');
+  setPublishProgress(8, 'Saving your website as a draft...');
+
+  try {
+    if (!currentWebsiteId) {
+      const res = await supabaseClient.from('websites').insert({
+        user_id: currentUser.id,
+        site_name: data.name,
+        subdomain: slug,
+        site_data: data,
+        is_published: false
+      }).select();
+      if (res.error) {
+        if (res.error.code === '23505') throw new Error('That subdomain is already taken. Try another.');
+        throw new Error(res.error.message);
+      }
+      currentWebsiteId = res.data[0].id;
+    } else {
+      const res = await supabaseClient.from('websites').update({
+        site_name: data.name,
+        subdomain: slug,
+        site_data: data
+      }).eq('id', currentWebsiteId);
+      if (res.error) {
+        if (res.error.code === '23505') throw new Error('That subdomain is already taken. Try another.');
+        throw new Error(res.error.message);
+      }
+    }
+
+    setPublishProgress(30, 'Checking your account...');
+    const { data: profile } = await supabaseClient
+      .from('profiles').select('is_admin').eq('id', currentUser.id).maybeSingle();
+
+    if (profile?.is_admin) {
+      setPublishProgress(70, 'Publishing (admin bypass)...');
+      await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
+      setPublishProgress(100, 'Website is live!');
+      finishPublishModal('✅ Published (Admin bypass)', 'Taking you to your dashboard...');
+      setTimeout(() => window.location.href = 'index.html', 1200);
+      return;
+    }
+
+    setPublishProgress(45, 'Checking payment history...');
+    const { data: paidRows } = await supabaseClient
+      .from('payments').select('id').eq('website_id', currentWebsiteId).eq('status', 'success').limit(1);
+
+    if (paidRows && paidRows.length) {
+      setPublishProgress(70, 'Payment already on file. Publishing...');
+      await supabaseClient.from('websites').update({ is_published: true }).eq('id', currentWebsiteId);
+      setPublishProgress(100, 'Website is live!');
+      finishPublishModal('✅ Published', 'Taking you to your dashboard...');
+      setTimeout(() => window.location.href = 'index.html', 1200);
+      return;
+    }
+
+    setPublishProgress(60, 'Opening Paystack checkout...');
+    openPaystack(currentWebsiteId);
+
+  } catch (err) {
+    hidePublishModal();
+    setPublishBtnDisabled(false);
+    alert(err.message || 'Something went wrong.');
+  }
+}
+
+function openPaystack(websiteId) {
+  const PAYSTACK_PUBLIC_KEY = 'pk_live_907d880d385cdfad3442ca9fd3686a8fea0bf38e'; // ⚠️ REPLACE WITH YOUR REAL PAYSTACK PUBLIC KEY
+
+  if (typeof PaystackPop === 'undefined') {
+    hidePublishModal();
+    setPublishBtnDisabled(false);
+    alert('Payment library failed to load. Check your internet and refresh.');
+    return;
+  }
+
+  const priceNaira = templatePriceNaira();
+  const amountKobo = priceNaira * 100;
+  const reference = 'build_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+
+  const handler = PaystackPop.setup({
+    key: PAYSTACK_PUBLIC_KEY,
+    email: currentUser.email,
+    amount: amountKobo,
+    currency: 'NGN',
+    ref: reference,
+    metadata: {
+      app: 'build',
+      website_id: websiteId,
+      user_id: currentUser.id,
+      template_number: data.n,
+      template_price: priceNaira,
+      custom_fields: [
+        { display_name: 'Website ID', variable_name: 'website_id', value: websiteId },
+        { display_name: 'Template Price', variable_name: 'template_price', value: String(priceNaira) }
+      ]
+    },
+    callback: function(response) {
+      setPublishProgress(65, 'Payment received. Confirming with Paystack...');
+      let attempts = 0;
+      const poll = setInterval(async () => {
+        attempts++;
+        const pct = Math.min(95, 65 + attempts * 2);
+        setPublishProgress(pct, `Confirming payment... (attempt ${attempts})`);
+        const { data: site } = await supabaseClient
+          .from('websites').select('is_published').eq('id', websiteId).maybeSingle();
+        if (site?.is_published) {
+          clearInterval(poll);
+          setPublishProgress(100, 'Payment confirmed. Website is live!');
+          finishPublishModal('✅ Payment confirmed', 'Taking you to your dashboard...');
+          setTimeout(() => window.location.href = 'index.html', 1500);
+        } else if (attempts > 15) {
+          clearInterval(poll);
+          finishPublishModal('Payment received', 'Site will be live shortly. Redirecting...');
+          setTimeout(() => window.location.href = 'index.html', 1500);
+        }
+      }, 2000);
+    },
+    onClose: function() {
+      hidePublishModal();
+      setPublishBtnDisabled(false);
+      notify('Payment cancelled. Site saved as draft — click Publish to try again.');
+    }
+  });
+  handler.openIframe();
+}
+
+// ============================================================
+// 17. IMAGE PICKER FILE CHANGE HANDLER
+// ============================================================
+$('imagePickerFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const btn = $('imagePickerUploadBtn');
+  btn.disabled = true;
+  showUploadProgress(0, 'Uploading ' + file.name + '...');
+  const url = await uploadImageToR2(file, (pct) => {
+    showUploadProgress(pct, 'Uploading... ' + pct + '%');
+  });
+  btn.disabled = false;
+if (url) {
+  showUploadProgress(100, 'Upload complete!');
+  renderPickerGrid(); // show the new image immediately
+  setTimeout(() => {
+    hideUploadProgress();
+    renderPickerGrid();
+    pickImageUrl(url);
+  }, 800);
+} else {
+    showUploadProgress(0, 'Upload failed. Check console for error.');
+    setTimeout(() => hideUploadProgress(), 2500);
+  }
+  e.target.value = '';
+});
+
+// ============================================================
+// 18. GO
+// ============================================================
+initEditor();
+</script>
+</body>
+</html>

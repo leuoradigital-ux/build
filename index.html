@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build - Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+</style>
+</head>
+<body class="min-h-screen text-gray-800 flex">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen">
+        <div class="p-6 flex items-center gap-2 border-b border-gray-100">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xl">B</div>
+            <h1 class="text-xl font-bold tracking-tight">Build.</h1>
+        </div>
+        <nav class="flex-1 p-4 space-y-2">
+            <a href="index.html" class="flex items-center gap-3 px-4 py-3 bg-indigo-50 text-indigo-700 rounded-xl font-semibold">
+                <i class="fa-solid fa-house w-5"></i> Dashboard
+            </a>
+            <a href="#" onclick="checkSetupAndGo()" class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl font-medium transition-colors">
+                <i class="fa-solid fa-layer-group w-5"></i> Templates
+            </a>
+            <a href="#" onclick="openSettings()" class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl font-medium transition-colors">
+                <i class="fa-solid fa-gear w-5"></i> Store Settings
+            </a>
+            <a href="#adminSection" id="adminNavLink" onclick="scrollToAdmin(event)" style="display:none" class="items-center gap-3 px-4 py-3 text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-xl font-semibold transition-colors">
+                <i class="fa-solid fa-shield-halved w-5"></i> Admin Panel
+            </a>
+        </nav>
+        <div class="p-4 border-t border-gray-100">
+            <button onclick="logout()" class="flex items-center gap-3 px-4 py-3 w-full text-red-500 hover:bg-red-50 rounded-xl font-medium transition-colors">
+                <i class="fa-solid fa-arrow-right-from-bracket w-5"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-h-screen">
+        
+        <header class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-40">
+            <div class="flex items-center gap-4 md:hidden">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xl">B</div>
+            </div>
+            <div class="hidden md:block">
+                <h2 class="text-lg font-bold text-gray-900" id="headerGreeting">Welcome back!</h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="headerAdminBtn" onclick="scrollToAdmin()" style="display:none" class="items-center gap-2 bg-purple-600 text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-purple-700 transition-colors">
+                    <i class="fa-solid fa-shield-halved"></i> Admin
+                </button>
+                <button onclick="openSettings()" class="text-gray-500 hover:text-indigo-600 transition-colors relative">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+                <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold border-2 border-white shadow-sm" id="userAvatar">U</div>
+            </div>
+        </header>
+
+        <div class="p-6 md:p-10 max-w-7xl mx-auto w-full space-y-8">
+
+            <!-- Setup Alert -->
+            <div id="setupAlert" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-amber-900">Action Required: Set up your store</h3>
+                        <p class="text-amber-700 text-sm mt-1">You must set up your bank details and WhatsApp number before you can choose a template.</p>
+                    </div>
+                </div>
+                <button onclick="openSettings()" class="bg-amber-600 text-white px-5 py-2 rounded-lg font-semibold hover:bg-amber-700 transition-colors shrink-0">Setup Now</button>
+            </div>
+
+            <!-- User Card -->
+            <div class="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-bl-full -z-10"></div>
+                <div class="flex items-center gap-6">
+                    <div class="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-3xl font-bold shadow-lg" id="profileInitials">U</div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900" id="fullNameDisplay">Loading...</h1>
+                        <p class="text-gray-500 flex items-center gap-2 mt-1" id="emailDisplay"><i class="fa-regular fa-envelope"></i> Loading...</p>
+                        <span class="inline-block mt-2 px-3 py-1 bg-indigo-100 text-indigo-700 text-xs font-bold rounded-full" id="roleDisplay">Loading...</span>
+                    </div>
+                </div>
+                <div id="academicDetails" class="hidden bg-gray-50 rounded-xl p-4 w-full md:w-auto border border-gray-100">
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Academic Information</h4>
+                    <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                        <div><span class="text-gray-500">Faculty:</span> <span class="font-semibold text-gray-900" id="facultyDisplay">-</span></div>
+                        <div><span class="text-gray-500">Department:</span> <span class="font-semibold text-gray-900" id="deptDisplay">-</span></div>
+                        <div><span class="text-gray-500">Group:</span> <span class="font-semibold text-gray-900" id="groupDisplay">-</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-globe"></i></div>
+                    <div><p class="text-sm text-gray-500 font-medium">Total Websites</p><h3 class="text-2xl font-bold text-gray-900" id="statTotal">0</h3></div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-green-50 text-green-600 flex items-center justify-center text-xl"><i class="fa-solid fa-check-circle"></i></div>
+                    <div><p class="text-sm text-gray-500 font-medium">Published</p><h3 class="text-2xl font-bold text-gray-900" id="statPublished">0</h3></div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center text-xl"><i class="fa-solid fa-pen-ruler"></i></div>
+                    <div><p class="text-sm text-gray-500 font-medium">Drafts</p><h3 class="text-2xl font-bold text-gray-900" id="statDrafts">0</h3></div>
+                </div>
+            </div>
+
+            <!-- Your Websites -->
+            <div class="pt-4">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">Your Websites</h2>
+                <div id="websitesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="col-span-full text-center py-10 bg-white rounded-2xl border border-dashed border-gray-300">
+                        <p class="text-gray-500 text-sm">You haven't created any websites yet.</p>
+                        <button onclick="checkSetupAndGo()" class="mt-3 bg-indigo-50 text-indigo-600 px-4 py-2 rounded-lg font-semibold hover:bg-indigo-100">Create one now</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tutorial & Drafts -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-4 border-t border-gray-200">
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xl font-bold text-gray-900">Getting Started</h2>
+                        <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded">Watch Tutorial</span>
+                    </div>
+                    <div class="bg-black rounded-2xl overflow-hidden shadow-lg aspect-video relative group border border-gray-800">
+                        <video src="tutorial.mp4" controls class="w-full h-full object-cover"></video>
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none group-hover:opacity-0 transition-opacity">
+                            <div class="w-16 h-16 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-white text-2xl">
+                                <i class="fa-solid fa-play ml-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-gray-500 text-sm">Watch this quick tutorial to learn how to choose a template, customize it, and publish your website.</p>
+                </div>
+                <div class="space-y-4">
+                    <h2 class="text-xl font-bold text-gray-900">Your Drafts</h2>
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden min-h-[200px]">
+                        <div id="draftsList" class="divide-y divide-gray-100">
+                            <div class="p-8 text-center text-gray-500 flex flex-col items-center justify-center h-full">
+                                <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-3">
+                                    <i class="fa-regular fa-folder-open text-2xl text-gray-400"></i>
+                                </div>
+                                <p class="text-sm font-medium text-gray-700">No drafts yet</p>
+                                <p class="text-xs text-gray-400 mt-1 mb-4">Your unfinished websites will appear here.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="checkSetupAndGo()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-200 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Start New Website
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== ADMIN SECTION ========== -->
+            <div id="adminSection" class="hidden space-y-6 pt-6 border-t-4 border-purple-200" style="scroll-margin-top:90px">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">Admin Dashboard</h2>
+                        <p class="text-sm text-gray-500">Full overview of all users, websites & payments</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-purple-50 p-5 rounded-2xl border border-purple-100">
+                        <p class="text-xs text-purple-600 font-bold uppercase">Total Users</p>
+                        <h3 class="text-3xl font-bold text-purple-900 mt-1" id="adminTotalUsers">0</h3>
+                    </div>
+                    <div class="bg-blue-50 p-5 rounded-2xl border border-blue-100">
+                        <p class="text-xs text-blue-600 font-bold uppercase">Total Websites</p>
+                        <h3 class="text-3xl font-bold text-blue-900 mt-1" id="adminTotalSites">0</h3>
+                    </div>
+                    <div class="bg-green-50 p-5 rounded-2xl border border-green-100">
+                        <p class="text-xs text-green-600 font-bold uppercase">Paid Publications</p>
+                        <h3 class="text-3xl font-bold text-green-900 mt-1" id="adminTotalPaid">0</h3>
+                    </div>
+                    <div class="bg-amber-50 p-5 rounded-2xl border border-amber-100">
+                        <p class="text-xs text-amber-600 font-bold uppercase">Total Revenue (₦)</p>
+                        <h3 class="text-3xl font-bold text-amber-900 mt-1" id="adminTotalRevenue">0</h3>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-gray-100">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">Faculty</label>
+                            <select id="filterFaculty" onchange="renderAdminUsers()" class="w-full p-2 border rounded-lg text-sm">
+                                <option value="">All Faculties</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">Department</label>
+                            <select id="filterDepartment" onchange="renderAdminUsers()" class="w-full p-2 border rounded-lg text-sm">
+                                <option value="">All Departments</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">Group</label>
+                            <select id="filterGroup" onchange="renderAdminUsers()" class="w-full p-2 border rounded-lg text-sm">
+                                <option value="">All Groups</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">Role</label>
+                            <select id="filterRole" onchange="renderAdminUsers()" class="w-full p-2 border rounded-lg text-sm">
+                                <option value="">All Roles</option>
+                                <option value="ENT 301 Student">ENT 301 Student</option>
+                                <option value="Normal Customer">Normal Customer</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-900">All Users</h3>
+                        <span class="text-xs text-gray-500" id="adminUserCount">0 showing</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                                <tr>
+                                    <th class="text-left p-3">Name</th>
+                                    <th class="text-left p-3">Email</th>
+                                    <th class="text-left p-3">Role</th>
+                                    <th class="text-left p-3">Faculty</th>
+                                    <th class="text-left p-3">Department</th>
+                                    <th class="text-left p-3">Group</th>
+                                    <th class="text-left p-3">Joined</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminUsersTable" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-900">Successful Payments</h3>
+                        <span class="text-xs text-gray-500" id="adminPaymentCount">0 payments</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                                <tr>
+                                    <th class="text-left p-3">Customer</th>
+                                    <th class="text-left p-3">Email</th>
+                                    <th class="text-left p-3">Website ID</th>
+                                    <th class="text-left p-3">Reference</th>
+                                    <th class="text-left p-3">Amount (₦)</th>
+                                    <th class="text-left p-3">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminPaymentsTable" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features -->
+            <div class="pt-6 border-t border-gray-200">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-gray-900">Why use Build?</h2>
+                    <p class="text-gray-500 mt-2">Everything you need to create a professional online presence.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-indigo-50 rounded-2xl p-6 border border-indigo-100">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xl mb-4 shadow-lg shadow-indigo-200"><i class="fa-solid fa-layer-group"></i></div>
+                        <h3 class="font-bold text-gray-900 text-lg mb-2">1,000+ Templates</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">Choose from a massive library of professionally designed templates for any industry.</p>
+                    </div>
+                    <div class="bg-purple-50 rounded-2xl p-6 border border-purple-100">
+                        <div class="w-12 h-12 rounded-xl bg-purple-600 text-white flex items-center justify-center text-xl mb-4 shadow-lg shadow-purple-200"><i class="fa-solid fa-pen-ruler"></i></div>
+                        <h3 class="font-bold text-gray-900 text-lg mb-2">Drag & Drop Editor</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">No coding required. Click directly on any text or image to change it instantly.</p>
+                    </div>
+                    <div class="bg-blue-50 rounded-2xl p-6 border border-blue-100">
+                        <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl mb-4 shadow-lg shadow-blue-200"><i class="fa-solid fa-bolt"></i></div>
+                        <h3 class="font-bold text-gray-900 text-lg mb-2">Instant Publishing</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">Click publish and get a live, working link immediately. No hosting setup needed.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Help -->
+            <div class="bg-gray-900 rounded-2xl p-8 text-center sm:text-left flex flex-col sm:flex-row justify-between items-center gap-6 mt-10">
+                <div>
+                    <h3 class="text-white font-bold text-xl mb-1">Need help getting started?</h3>
+                    <p class="text-gray-400 text-sm">Our support team is here to help you build your dream website.</p>
+                </div>
+                <button onclick="window.open('https://wa.me/2348167914665?text=Hello%20Build%20Support,%20I%20need%20help%20with%20my%20website.', '_blank')" class="bg-white text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-gray-100 transition-colors shrink-0 flex items-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-green-600 text-xl"></i> Contact Support
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="settingsModalContent">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-900">Store Settings</h3>
+                <button onclick="closeSettings()" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-sm text-gray-500 mb-4">These details will be used on your website's checkout page so customers can pay you directly.</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Bank Name</label>
+                        <input type="text" id="setBank" class="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. GTBank">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Currency</label>
+                        <select id="setCurrency" class="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="₦">Naira (₦)</option>
+                            <option value="$">Dollar ($)</option>
+                            <option value="£">Pound (£)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Account Name</label>
+                    <input type="text" id="setAccountName" class="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. Elox Ventures">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Account Number</label>
+                    <input type="text" id="setAccountNumber" class="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. 0123456789">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">WhatsApp Number</label>
+                    <input type="tel" id="setWhatsapp" class="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. 08081531407">
+                    <p class="text-xs text-gray-400 mt-1">We will automatically format this to international standard.</p>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
+                <button onclick="closeSettings()" class="px-5 py-2.5 rounded-lg font-semibold text-gray-600 hover:bg-gray-200 transition-colors">Cancel</button>
+                <button onclick="saveSettings()" id="saveSettingsBtn" class="px-5 py-2.5 rounded-lg font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div id="deleteModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="p-6">
+                <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Delete this website?</h3>
+                <p class="text-sm text-gray-600 leading-relaxed">
+                    This will permanently delete <b id="deleteSiteName">this website</b> and its live link. This action cannot be undone.
+                </p>
+                <p class="text-xs text-red-600 mt-3">Note: payments already made for this website are non-refundable.</p>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+                <button onclick="closeDeleteModal()" class="px-5 py-2.5 rounded-lg font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 transition-colors">No, keep it</button>
+                <button id="deleteConfirmBtn" onclick="confirmDeleteSite()" class="px-5 py-2.5 rounded-lg font-bold text-white bg-red-600 hover:bg-red-700 transition-colors">Yes, delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://bogscqyixjlvlckdmhib.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aq3T09g8PmWX0d4RrVkx8A_LgqqmxNk';
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let currentUser = null;
+        let hasSettings = false;
+        let allUsersCache = [];
+        let allMySites = [];
+        let pendingDeleteSiteId = null;
+
+        async function loadDashboard() {
+            const { data: { session }, error } = await supabaseClient.auth.getSession();
+            if (error || !session) { window.location.href = 'auth.html'; return; }
+
+            currentUser = session.user;
+            const meta = currentUser.user_metadata;
+
+            const fullName = `${meta.surname || ''} ${meta.middle_name || ''} ${meta.last_name || ''}`.trim() || 'User';
+            const initials = (meta.surname?.[0] || '') + (meta.last_name?.[0] || '');
+
+            document.getElementById('headerGreeting').innerText = `Welcome, ${meta.surname || 'User'}`;
+            document.getElementById('fullNameDisplay').innerText = fullName;
+            document.getElementById('emailDisplay').innerHTML = `<i class="fa-regular fa-envelope"></i> ${currentUser.email}`;
+            document.getElementById('roleDisplay').innerText = meta.role || 'Customer';
+            document.getElementById('userAvatar').innerText = initials.toUpperCase() || 'U';
+            document.getElementById('profileInitials').innerText = initials.toUpperCase() || 'U';
+
+            if (meta.role === 'ENT 301 Student') {
+                document.getElementById('academicDetails').classList.remove('hidden');
+                document.getElementById('facultyDisplay').innerText = meta.faculty || '-';
+                document.getElementById('deptDisplay').innerText = meta.department || '-';
+                document.getElementById('groupDisplay').innerText = meta.group_name || '-';
+            }
+
+            await checkSettings();
+            await fetchWebsites();
+            await checkAdminAndLoad();
+        }
+
+        async function checkSettings() {
+            const { data } = await supabaseClient.from('user_settings').select('*').eq('id', currentUser.id).maybeSingle();
+            if (data && data.bank_name) {
+                hasSettings = true;
+                document.getElementById('setupAlert').classList.add('hidden');
+                document.getElementById('setBank').value = data.bank_name || '';
+                document.getElementById('setAccountName').value = data.account_name || '';
+                document.getElementById('setAccountNumber').value = data.account_number || '';
+                document.getElementById('setWhatsapp').value = data.whatsapp || '';
+                document.getElementById('setCurrency').value = data.currency || '₦';
+            } else {
+                hasSettings = false;
+                document.getElementById('setupAlert').classList.remove('hidden');
+            }
+        }
+
+        async function fetchWebsites() {
+            const { data: sites, error } = await supabaseClient.from('websites').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+            if (error || !sites) return;
+            allMySites = sites;
+
+            const total = sites.length;
+            const published = sites.filter(s => s.is_published).length;
+            const drafts = sites.filter(s => !s.is_published).length;
+
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statPublished').innerText = published;
+            document.getElementById('statDrafts').innerText = drafts;
+
+            const webList = document.getElementById('websitesList');
+            const publishedSites = sites.filter(s => s.is_published);
+
+            if (publishedSites.length > 0) {
+                webList.innerHTML = publishedSites.map(site => {
+                    const liveLink = `${window.location.origin}/view.html?id=${site.subdomain}`;
+                    return `<div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="font-bold text-gray-900 truncate pr-2">${site.site_name}</h3>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold px-2 py-1 rounded bg-green-100 text-green-700 whitespace-nowrap">Live</span>
+                                <button onclick="askDeleteSite('${site.id}')" title="Delete website"
+                                    class="w-7 h-7 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 p-2 rounded text-sm text-indigo-600 truncate mb-3 border">
+                            <a href="${liveLink}" target="_blank" class="hover:underline">${liveLink}</a>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="copyLink('${liveLink}')" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 py-2 rounded-lg text-sm font-semibold transition-colors"><i class="fa-regular fa-copy mr-1"></i> Copy Link</button>
+                            <button onclick="window.location.href='editor.html?website_id=${site.id}'" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-semibold transition-colors"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            } else {
+                webList.innerHTML = `<div class="col-span-full text-center py-10 bg-white rounded-2xl border border-dashed border-gray-300">
+                    <p class="text-gray-500 text-sm">You haven't published any websites yet.</p>
+                    <button onclick="checkSetupAndGo()" class="mt-3 bg-indigo-50 text-indigo-600 px-4 py-2 rounded-lg font-semibold hover:bg-indigo-100">Publish one now</button>
+                </div>`;
+            }
+
+            const draftsList = document.getElementById('draftsList');
+            const draftSites = sites.filter(s => !s.is_published);
+            if (draftSites.length > 0) {
+                draftsList.innerHTML = draftSites.map(site => `
+                    <div class="p-4 hover:bg-gray-50 transition-colors flex justify-between items-center group cursor-pointer" onclick="window.location.href='editor.html?website_id=${site.id}'">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600"><i class="fa-solid fa-file-code"></i></div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors text-sm">${site.site_name}</h4>
+                                <p class="text-xs text-gray-500">Draft</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="event.stopPropagation();askDeleteSite('${site.id}')" title="Delete draft"
+                                class="w-7 h-7 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                            <i class="fa-solid fa-chevron-right text-gray-300 group-hover:text-indigo-600 transition-colors"></i>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // ============ DELETE WEBSITE ============
+        function askDeleteSite(id) {
+            const site = allMySites.find(s => s.id === id);
+            pendingDeleteSiteId = id;
+            document.getElementById('deleteSiteName').textContent = site?.site_name || 'this website';
+            const m = document.getElementById('deleteModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteSiteId = null;
+            const m = document.getElementById('deleteModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        async function confirmDeleteSite() {
+            if (!pendingDeleteSiteId) return;
+            const btn = document.getElementById('deleteConfirmBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+
+            const siteId = pendingDeleteSiteId;
+            const { error } = await supabaseClient
+                .from('websites')
+                .delete()
+                .eq('id', siteId)
+                .eq('user_id', currentUser.id);
+
+            btn.disabled = false;
+            btn.innerHTML = 'Yes, delete';
+
+            if (error) {
+                alert('Could not delete: ' + error.message);
+                return;
+            }
+            closeDeleteModal();
+            await fetchWebsites();
+            alert('Website deleted.');
+        }
+
+        // ============ ADMIN ============
+        function scrollToAdmin(e) {
+            if (e) e.preventDefault();
+            const el = document.getElementById('adminSection');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function checkAdminAndLoad() {
+            const isAdminEmail = (currentUser.email || '').toLowerCase() === 'anjorin5888@gmail.com';
+
+            const { data: profile, error } = await supabaseClient
+                .from('profiles')
+                .select('is_admin')
+                .eq('id', currentUser.id)
+                .maybeSingle();
+
+            console.log('Admin check:', { email: currentUser.email, profile, error });
+
+            const isAdmin = profile?.is_admin === true || isAdminEmail;
+            if (!isAdmin) return;
+
+            document.getElementById('adminSection').classList.remove('hidden');
+
+            const navLink = document.getElementById('adminNavLink');
+            if (navLink) navLink.style.display = 'flex';
+
+            const headerBtn = document.getElementById('headerAdminBtn');
+            if (headerBtn) headerBtn.style.display = 'inline-flex';
+
+            await loadAdminData();
+        }
+
+        async function loadAdminData() {
+            const { data: users } = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
+            allUsersCache = users || [];
+            document.getElementById('adminTotalUsers').innerText = allUsersCache.length;
+
+            const faculties = [...new Set(allUsersCache.map(u => u.faculty).filter(Boolean))];
+            const departments = [...new Set(allUsersCache.map(u => u.department).filter(Boolean))];
+            const groups = [...new Set(allUsersCache.map(u => u.group_name).filter(Boolean))];
+
+            const fFac = document.getElementById('filterFaculty');
+            fFac.innerHTML = '<option value="">All Faculties</option>';
+            faculties.forEach(f => fFac.innerHTML += `<option value="${f}">${f}</option>`);
+            const fDept = document.getElementById('filterDepartment');
+            fDept.innerHTML = '<option value="">All Departments</option>';
+            departments.forEach(d => fDept.innerHTML += `<option value="${d}">${d}</option>`);
+            const fGrp = document.getElementById('filterGroup');
+            fGrp.innerHTML = '<option value="">All Groups</option>';
+            groups.forEach(g => fGrp.innerHTML += `<option value="${g}">${g}</option>`);
+
+            const { data: websites } = await supabaseClient.from('websites').select('*');
+            document.getElementById('adminTotalSites').innerText = (websites || []).length;
+
+            const { data: payments } = await supabaseClient.from('payments').select('*').eq('status', 'success').order('created_at', { ascending: false });
+            const paymentList = payments || [];
+            document.getElementById('adminTotalPaid').innerText = paymentList.length;
+            const revenue = paymentList.reduce((s, p) => s + Number(p.amount || 0), 0);
+            document.getElementById('adminTotalRevenue').innerText = revenue.toLocaleString('en-NG');
+
+            renderAdminUsers();
+            renderAdminPayments(paymentList);
+        }
+
+        function renderAdminUsers() {
+            const fFac = document.getElementById('filterFaculty').value;
+            const fDept = document.getElementById('filterDepartment').value;
+            const fGrp = document.getElementById('filterGroup').value;
+            const fRole = document.getElementById('filterRole').value;
+
+            const filtered = allUsersCache.filter(u => {
+                if (fFac && u.faculty !== fFac) return false;
+                if (fDept && u.department !== fDept) return false;
+                if (fGrp && u.group_name !== fGrp) return false;
+                if (fRole && u.role !== fRole) return false;
+                return true;
+            });
+
+            document.getElementById('adminUserCount').innerText = filtered.length + ' showing';
+            const tbody = document.getElementById('adminUsersTable');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-gray-400 text-sm">No users match these filters.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(u => {
+                const name = `${u.surname || ''} ${u.middle_name || ''} ${u.last_name || ''}`.trim() || '—';
+                const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('en-GB') : '—';
+                return `<tr class="hover:bg-gray-50">
+                    <td class="p-3 font-semibold">${name}</td>
+                    <td class="p-3 text-gray-600">${u.email || '—'}</td>
+                    <td class="p-3"><span class="text-xs font-bold px-2 py-1 rounded ${u.is_admin ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-600'}">${u.is_admin ? 'Admin' : (u.role || '—')}</span></td>
+                    <td class="p-3 text-gray-600">${u.faculty || '—'}</td>
+                    <td class="p-3 text-gray-600">${u.department || '—'}</td>
+                    <td class="p-3 text-gray-600">${u.group_name || '—'}</td>
+                    <td class="p-3 text-gray-500">${joined}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderAdminPayments(payments) {
+            const countEl = document.getElementById('adminPaymentCount');
+            if (countEl) countEl.innerText = payments.length + ' payments';
+            const tbody = document.getElementById('adminPaymentsTable');
+            if (!tbody) return;
+            if (!payments.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400 text-sm">No successful payments yet.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = payments.map(p => {
+                const date = p.created_at ? new Date(p.created_at).toLocaleString('en-GB') : '—';
+                return `<tr class="hover:bg-gray-50">
+                    <td class="p-3 font-semibold">${p.customer_name || '—'}</td>
+                    <td class="p-3 text-gray-600">${p.customer_email || '—'}</td>
+                    <td class="p-3 text-gray-500 text-xs">${p.website_id || '—'}</td>
+                    <td class="p-3 text-gray-500 text-xs">${p.reference || '—'}</td>
+                    <td class="p-3 font-bold text-green-700">${Number(p.amount || 0).toLocaleString('en-NG')}</td>
+                    <td class="p-3 text-gray-500">${date}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ============ SETTINGS ============
+        function openSettings() {
+            const modal = document.getElementById('settingsModal');
+            const content = document.getElementById('settingsModalContent');
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            content.classList.remove('scale-95', 'opacity-0');
+            content.classList.add('scale-100', 'opacity-100');
+        }
+        function closeSettings() {
+            const modal = document.getElementById('settingsModal');
+            const content = document.getElementById('settingsModalContent');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        async function saveSettings() {
+            const btn = document.getElementById('saveSettingsBtn');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+            btn.disabled = true;
+
+            let rawWhatsapp = document.getElementById('setWhatsapp').value.trim();
+            let cleanNumber = rawWhatsapp.replace(/\D/g, '');
+            let finalWhatsapp = cleanNumber;
+
+            if (cleanNumber.length === 11 && cleanNumber.startsWith('0')) finalWhatsapp = '234' + cleanNumber.substring(1);
+            else if (cleanNumber.length === 10) finalWhatsapp = '234' + cleanNumber;
+            else if (cleanNumber.length === 13 && cleanNumber.startsWith('234')) finalWhatsapp = cleanNumber;
+            else if (cleanNumber.length < 10 || cleanNumber.length > 14) {
+                alert("Please enter a valid WhatsApp number (e.g., 08081531407).");
+                btn.innerHTML = 'Save Settings'; btn.disabled = false; return;
+            }
+
+            const settingsData = {
+                id: currentUser.id,
+                bank_name: document.getElementById('setBank').value,
+                account_name: document.getElementById('setAccountName').value,
+                account_number: document.getElementById('setAccountNumber').value,
+                whatsapp: finalWhatsapp,
+                currency: document.getElementById('setCurrency').value
+            };
+
+            const { error } = await supabaseClient.from('user_settings').upsert(settingsData);
+            if (error) {
+                alert("Error saving: " + error.message);
+                btn.innerHTML = 'Save Settings'; btn.disabled = false; return;
+            }
+            btn.innerHTML = 'Save Settings'; btn.disabled = false;
+            closeSettings();
+            await checkSettings();
+            alert("Settings saved successfully!");
+        }
+
+        // ============ NAV ============
+        function checkSetupAndGo() {
+            if (hasSettings) window.location.href = 'template.html';
+            else {
+                openSettings();
+                const content = document.getElementById('settingsModalContent');
+                content.classList.add('ring-4', 'ring-red-400');
+                setTimeout(() => content.classList.remove('ring-4', 'ring-red-400'), 1000);
+            }
+        }
+        function copyLink(link) {
+            navigator.clipboard.writeText(link).then(() => alert("Link copied!")).catch(err => alert("Failed: " + err));
+        }
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'auth.html';
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>
