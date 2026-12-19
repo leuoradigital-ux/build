@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SiteCraft Website Builder</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/aws4fetch@1.0.20/dist/aws4fetch.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/aws4fetch@1.0.20/dist/aws4fetch.min.js"></script>
 <script src="https://js.paystack.co/v1/inline.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Archivo+Black&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -381,15 +381,26 @@ const supabaseClient = supabase.createClient(
 
 let r2 = null;
 try {
-  if (typeof aws4fetch !== 'undefined') {
-    r2 = new aws4fetch.AwsClient({
+  const AwsClientCtor =
+    (typeof AwsClient !== 'undefined') ? AwsClient :
+    (typeof aws4fetch !== 'undefined' && aws4fetch.AwsClient) ? aws4fetch.AwsClient :
+    null;
+
+  if (AwsClientCtor) {
+    r2 = new AwsClientCtor({
       accessKeyId: "beaf19c6f6365c14f8c303cde073bc7e",
       secretAccessKey: "68f2390b1a777460cfe5b8b243cb22de46cb254be048eac772033ba9004a5ad6",
-      service: "s3", region: "auto",
+      service: "s3",
+      region: "auto",
       endpoint: "https://85c637ca0980f38951dd26e82a5bdb74.r2.cloudflarestorage.com"
     });
+    console.log("R2 initialized OK");
+  } else {
+    console.error("R2 init failed: AwsClient not found. aws4fetch loaded?", typeof aws4fetch, typeof AwsClient);
   }
-} catch (e) { console.error("R2 init failed", e); }
+} catch (e) {
+  console.error("R2 init failed", e);
+}
 
 const R2_BUCKET = 'build-websites';
 const R2_PUBLIC_URL = 'https://pub-f626678f4bbb4774a25ad5105393ccc0.r2.dev';
@@ -787,7 +798,11 @@ window.addEventListener('beforeunload', function (e) {
 // 5. R2 UPLOAD (with real progress via XHR)
 // ============================================================
 async function uploadImageToR2(file, onProgress) {
-  if (!file || !r2) { notify('Upload unavailable.'); return null; }
+  if (!file || !r2) {
+    console.warn('uploadImageToR2 early exit', { file: !!file, r2: !!r2 });
+    notify('Upload unavailable.');
+    return null;
+  }
   isUploading = true;
   const fileName = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g,'')}`;
   const url = `https://85c637ca0980f38951dd26e82a5bdb74.r2.cloudflarestorage.com/${R2_BUCKET}/${fileName}`;
@@ -821,7 +836,7 @@ async function uploadImageToR2(file, onProgress) {
             reject(new Error('Upload failed (' + xhr.status + ')'));
           }
         };
-        xhr.onerror = () => reject(new Error('Network error during upload'));
+        xhr.onerror = () => reject(new Error('Network/CORS error during upload'));
         xhr.send(file);
       });
       usedXHR = true;
@@ -830,7 +845,7 @@ async function uploadImageToR2(file, onProgress) {
     if (!usedXHR) {
       if (onProgress) onProgress(10);
       const res = await r2.fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': contentType } });
-      if (!res.ok) throw new Error('Upload failed');
+      if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
       if (onProgress) onProgress(100);
     }
 
@@ -839,7 +854,8 @@ async function uploadImageToR2(file, onProgress) {
     return publicUrl;
   } catch (err) {
     isUploading = false;
-    notify('Upload failed: ' + err.message);
+    console.error('R2 upload error:', err);
+    notify('Upload failed: ' + (err.message || 'network/CORS error'));
     return null;
   }
 }
@@ -2027,8 +2043,8 @@ $('imagePickerFile').addEventListener('change', async (e) => {
       pickImageUrl(url);
     }, 350);
   } else {
-    showUploadProgress(0, 'Upload failed. Try again.');
-    setTimeout(() => hideUploadProgress(), 2000);
+    showUploadProgress(0, 'Upload failed. Check console for error.');
+    setTimeout(() => hideUploadProgress(), 2500);
   }
   e.target.value = '';
 });
