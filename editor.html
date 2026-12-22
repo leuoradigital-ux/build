@@ -30,9 +30,16 @@ button{cursor:pointer}
 body.preview-mode .editable:hover{outline:none}
 body.preview-mode .editable:hover:after{display:none}
 #backToEditor{display:none;position:fixed;top:15px;left:15px;z-index:9999;background:#1769e8;color:white;border:0;border-radius:9px;padding:12px 18px;font-weight:800;font-size:13px;box-shadow:0 4px 15px #0003;cursor:pointer}
-#pageView{display:none;background:white;max-width:1000px;min-height:75vh;margin:20px auto;padding:30px}
-.page-top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:15px}
-.page-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:25px}
+#pageView{display:none;background:#fff;max-width:1120px;min-height:75vh;margin:24px auto;padding:28px;border-radius:16px;box-shadow:0 10px 35px #17203312}
+#pageView .page-top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:15px;margin-bottom:6px}
+#pageView .page-top h2{margin:0;font-size:22px;color:#172033}
+#pageView .page-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:20px}
+#pageView .product{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+#pageView .product img{width:100%;height:220px;object-fit:cover;border-radius:8px;display:block;background:#e5e9f0}
+#pageView .product h3,#pageView .product-name{font-size:14px;font-weight:800;color:#172033;margin:4px 0 2px}
+#pageView .product .price{font-size:13px;font-weight:800;color:#172033;margin:0 0 8px}
+#pageView .product .buy-control{margin-top:auto}
+#pageView .page-section-title{font-size:22px;margin:0 0 6px;color:#172033}
 .modal-back{display:none;position:fixed;inset:0;background:#10182888;z-index:100;align-items:center;justify-content:center;padding:12px}
 .modal-back.show{display:flex}
 .modal{background:white;border-radius:14px;width:min(700px,100%);max-height:92vh;overflow:auto}
@@ -299,6 +306,7 @@ body.preview-mode .store{max-width:100%;margin:0 auto;box-shadow:none}
  .l-banner .hero{display:block}.l-banner .copy,.l-banner .visual{width:100%}.l-banner .visual{height:260px}
  .batch1 .promo,.batch3 .promo{padding:25px 6%;flex-wrap:wrap}
  .image-picker-grid{grid-template-columns:repeat(3,1fr)}
+ #pageView .page-products{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -651,7 +659,7 @@ async function addImageToLibrary(url, filename) {
       user_id: currentUser.id, url, filename: filename || 'image'
     });
   } catch (e) { console.warn('Library insert failed', e); }
-renderPickerGrid();
+  renderPickerGrid();
 }
 async function removeImageFromLibrary(url) {
   imageLibrary = imageLibrary.filter(i => i.url !== url);
@@ -855,8 +863,8 @@ window.addEventListener('beforeunload', function (e) {
 // 5. R2 UPLOAD (with real progress via XHR)
 // ============================================================
 async function uploadImageToR2(file, onProgress) {
-await r2Ready;
-if (!file || !r2) {
+  await r2Ready;
+  if (!file || !r2) {
     console.warn('uploadImageToR2 early exit', { file: !!file, r2: !!r2 });
     notify('Upload unavailable.');
     return null;
@@ -908,8 +916,8 @@ if (!file || !r2) {
     }
 
     isUploading = false;
-await addImageToLibrary(publicUrl, file.name);
-return publicUrl;
+    await addImageToLibrary(publicUrl, file.name);
+    return publicUrl;
   } catch (err) {
     isUploading = false;
     console.error('R2 upload error:', err);
@@ -1030,7 +1038,7 @@ function renderBatch1(layoutClass) {
     const eyebrows = ['SHOP THE COLLECTION','JUST ARRIVED','THE DAILY EDIT'];
     const style = `shop-v${variantFor(idx)}`;
     return `<section class="section shop-section ${style} editable" id="${safe(s.id)}" onclick="editSection('${safe(s.id)}',event)" style="background:${s.bg}">
-      <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||eyebrows[0]}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}" onclick="if(!preview)event.preventDefault()">SHOP ALL →</a></div>
+      <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||eyebrows[0]}</span><h2>${safe(s.name)}</h2></div><a href="#" onclick="event.preventDefault();event.stopPropagation();viewAll('${safe(s.id)}',event)">SHOP ALL →</a></div>
       <div class="products" style="grid-template-columns:repeat(${s.columns||4},minmax(0,1fr))">
         ${products.map(p => productHTML(p, s.id)).join('')}
       </div>
@@ -1059,7 +1067,7 @@ function renderBatch1(layoutClass) {
   </section>`;
 
   const dc = d.categories || DEFAULT_DATA.categories;
-  const fallbackTiles = (d.sections[0]?.products.slice(0,3).map(p=>p.img)) || [heroImg, heroImg, heroImg];
+  const fallbackTiles = [0,1,2].map(i => d.sections[i]?.products?.[0]?.img || d.sections[0]?.products?.[0]?.img || heroImg);
   const catBg = dc.bg || d.bg;
   const categories = `<section class="section editable" onclick="editCategories(event)" style="background:${catBg}">
     <span class="eyebrow" style="color:${d.accent}">${safe(dc.eyebrow || 'EXPLORE THE STORE')}</span>
@@ -1128,7 +1136,7 @@ function renderBatch2(layoutClass) {
     const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
     const products = s.products.slice(0, count);
     return `<section class="shop shop-${idx} editable" onclick="editSection('${safe(s.id)}',event)">
-      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name||heads[idx])}</h2></div><a href="#shop-${idx}" onclick="if(!preview)event.preventDefault()">VIEW ALL ↗</a></div>
+      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name||heads[idx])}</h2></div><a href="#" onclick="event.preventDefault();event.stopPropagation();viewAll('${safe(s.id)}',event)">VIEW ALL ↗</a></div>
       <div class="cards">${products.map(p => productHTML2(p, s.id, idx)).join('')}</div>
     </section>`;
   }
@@ -1205,7 +1213,7 @@ function renderBatch3(layoutClass) {
     const count = s.allHome ? s.products.length : Math.min(s.homeCount || s.products.length, s.products.length);
     const products = s.products.slice(0, count);
     return `<section class="products products-${idx} editable" onclick="editSection('${safe(s.id)}',event)">
-      <div class="sectiontop"><div><span class="kicker">COLLECTION 0${idx+1} / ${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name||heads[idx])}</h2></div><span>VIEW ALL ↗</span></div>
+      <div class="sectiontop"><div><span class="kicker">COLLECTION 0${idx+1} / ${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name||heads[idx])}</h2></div><a href="#" onclick="event.preventDefault();event.stopPropagation();viewAll('${safe(s.id)}',event)" style="color:inherit;text-decoration:none">VIEW ALL ↗</a></div>
       <div class="grid">${products.map(p => productHTML3(p, s.id, idx)).join('')}</div>
     </section>`;
   }
@@ -1384,7 +1392,7 @@ function editCategories(e) {
   if (preview) return;
   e.stopPropagation();
   const dc = data.categories || clone(DEFAULT_DATA.categories);
-  const fallbackTiles = (data.sections[0]?.products.slice(0,3).map(p => p.img)) || ['', '', ''];
+  const fallbackTiles = [0,1,2].map(i => data.sections[i]?.products?.[0]?.img || '');
   modal('Edit Shop by Category', `
     <div class="editor-note">Controls the “Shop by category” block on the homepage.</div>
     ${field('Small label (eyebrow)','catEyebrow', dc.eyebrow || 'EXPLORE THE STORE')}
@@ -1401,7 +1409,7 @@ function editCategories(e) {
             <img id="preview_catImg${idx}" src="${safe(tile.img || fallbackTiles[idx] || defaultImage)}" class="image-preview" onerror="this.src='${defaultImage}'">
             <div class="image-field-actions">
               <button type="button" class="btn outline" onclick="openImagePicker('catImg${idx}','preview_catImg${idx}')">⬆ Upload / Choose image</button>
-              <input type="text" id="catImg${idx}" value="${safe(tile.img || '')}" placeholder="Leave blank to use product image #${idx + 1}" oninput="$('preview_catImg${idx}').src=this.value">
+              <input type="text" id="catImg${idx}" value="${safe(tile.img || '')}" placeholder="Leave blank to use first product image from section ${idx + 1}" oninput="$('preview_catImg${idx}').src=this.value">
             </div>
           </div>
         </div>
@@ -1567,7 +1575,6 @@ function toggleCustomer(name) {
   const enabled = el ? el.checked : false;
   data.pages[name].enabled = enabled;
 
-  // Save footer changes first so nothing is lost
   try {
     data.footer.about = val('fabout');
     data.footer.bg = val('fbg');
@@ -1910,9 +1917,10 @@ function sectionPageHTML(s) {
   return `<h2>${safe(s.name)}</h2><div class="page-products">${s.products.map(p => productHTML(p, s.id)).join('')}</div>`;
 }
 function viewAll(id, e) {
-  e.stopPropagation();
+  if (e) { e.preventDefault(); e.stopPropagation(); }
   const s = data.sections.find(x => x.id === id);
-  showPage(s.name, `<div class="page-products">${s.products.map(p => productHTML(p, id)).join('')}</div>`);
+  if (!s) return;
+  showPage(s.name, `<div class="page-products">${s.products.map(p => productHTML(p, s.id)).join('')}</div>`);
 }
 function showPage(name, html) {
   activePage = name;
@@ -2005,16 +2013,58 @@ function sendOrder() {
 // ============================================================
 function openSettings() {
   modal('Website settings – Payments and orders', `
-    <p class="editor-note">These details are used for checkout on your store.</p>
+    <p class="editor-note">These details are required before you can publish your website. You can import them from your dashboard settings or set new ones here.</p>
+    <button type="button" class="btn outline" style="width:100%;margin-bottom:12px" onclick="importDashboardSettings()">⇩ Use my dashboard store settings</button>
     ${field('Bank account number','account',data.settings.account)}
     ${field('Bank name','bank',data.settings.bank)}
     ${field('Account name','accountName',data.settings.accountName)}
     ${field('WhatsApp number (international format, without +)','whatsapp',data.settings.whatsapp)}
     <div class="field"><label>Delivery information</label><textarea id="delivery">${safe(data.settings.delivery)}</textarea></div>
     <div class="field"><label>Currency</label><select id="currency"><option value="₦" ${data.settings.currency==='₦'?'selected':''}>Naira ₦</option><option value="$" ${data.settings.currency==='$'?'selected':''}>USD $</option><option value="£" ${data.settings.currency==='£'?'selected':''}>GBP £</option></select></div>
-    <button class="btn primary" onclick="data.settings={account:val('account'),bank:val('bank'),accountName:val('accountName'),whatsapp:val('whatsapp'),delivery:val('delivery'),currency:val('currency')};render();save();closeModal()">Save payment settings</button>
+    <button class="btn primary" onclick="saveStoreSettings(true)">Save payment settings</button>
   `);
 }
+
+async function importDashboardSettings() {
+  if (!currentUser) return;
+  const { data: ds, error } = await supabaseClient
+    .from('user_settings')
+    .select('*')
+    .eq('id', currentUser.id)
+    .maybeSingle();
+  if (error || !ds) { notify('No dashboard settings found. Please fill the form.'); return; }
+  if ($('bank')) $('bank').value = ds.bank_name || '';
+  if ($('accountName')) $('accountName').value = ds.account_name || '';
+  if ($('account')) $('account').value = ds.account_number || '';
+  if ($('whatsapp')) $('whatsapp').value = ds.whatsapp || '';
+  if ($('currency')) $('currency').value = ds.currency || '₦';
+  notify('Dashboard settings imported. Click Save.');
+}
+
+function saveStoreSettings(closeAfter = true) {
+  const bank = val('bank').trim();
+  const accountName = val('accountName').trim();
+  const account = val('account').trim();
+  const whatsapp = val('whatsapp').trim();
+  const delivery = val('delivery').trim();
+  const currency = val('currency') || '₦';
+  if (!bank || !accountName || !account || !whatsapp) {
+    alert('Please fill in Bank name, Account name, Account number and WhatsApp number.');
+    return false;
+  }
+  data.settings = { account, bank, accountName, whatsapp, delivery, currency };
+  render(); save();
+  if (closeAfter) closeModal();
+  return true;
+}
+
+function isStoreSettingsComplete() {
+  const s = data.settings || {};
+  const placeholders = ['0123456789', 'Sample Bank', 'My Store', '2348000000000'];
+  const bad = v => !v || !String(v).trim() || placeholders.includes(String(v).trim());
+  return !bad(s.bank) && !bad(s.account) && !bad(s.accountName) && !bad(s.whatsapp);
+}
+
 function togglePreview() {
   preview = !preview;
   $('builderBar').style.display = preview ? 'none' : 'flex';
@@ -2056,6 +2106,12 @@ function hidePublishModal() {
 
 async function publish() {
   if (isUploading) { alert('Please wait for images to finish uploading.'); return; }
+
+  if (!isStoreSettingsComplete()) {
+    alert('Before publishing, please set your store payment details (bank name, account number, account name, WhatsApp number). You can use your dashboard settings or set new ones.');
+    openSettings();
+    return;
+  }
 
   let slug = prompt('Choose your store subdomain:', data.name.toLowerCase().replace(/\s+/g, '-'));
   if (!slug) return;
@@ -2202,15 +2258,15 @@ $('imagePickerFile').addEventListener('change', async (e) => {
     showUploadProgress(pct, 'Uploading... ' + pct + '%');
   });
   btn.disabled = false;
-if (url) {
-  showUploadProgress(100, 'Upload complete!');
-  renderPickerGrid(); // show the new image immediately
-  setTimeout(() => {
-    hideUploadProgress();
+  if (url) {
+    showUploadProgress(100, 'Upload complete!');
     renderPickerGrid();
-    pickImageUrl(url);
-  }, 800);
-} else {
+    setTimeout(() => {
+      hideUploadProgress();
+      renderPickerGrid();
+      pickImageUrl(url);
+    }, 800);
+  } else {
     showUploadProgress(0, 'Upload failed. Check console for error.');
     setTimeout(() => hideUploadProgress(), 2500);
   }
