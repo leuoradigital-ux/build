@@ -38,6 +38,40 @@
         font-weight: 500; color: #374151; cursor: pointer; transition: all 0.2s; border: 1px solid transparent;
     }
     .social-btn:hover { background: #e5e7eb; border-color: #d1d5db; }
+
+    /* Department combobox */
+    .dept-combobox { position: relative; }
+    .dept-menu {
+        position: absolute; left: 0; right: 0; top: 100%;
+        margin-top: 4px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.10);
+        max-height: 260px;
+        overflow-y: auto;
+        z-index: 50;
+        padding: 6px;
+    }
+    .dept-menu.hidden { display: none; }
+    .dept-menu-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border-radius: 8px; cursor: pointer;
+        font-size: 14px; color: #1f2937;
+        transition: background 0.1s;
+    }
+    .dept-menu-item:hover, .dept-menu-item.active { background: #eef2ff; color: #4338ca; }
+    .dept-menu-item i { font-size: 12px; color: #9ca3af; }
+    .dept-menu-empty { padding: 12px; font-size: 13px; color: #6b7280; text-align: center; }
+    .dept-menu-add {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; font-size: 13px; color: #4f46e5;
+        border-top: 1px solid #f3f4f6; cursor: pointer;
+        border-radius: 8px;
+        margin-top: 4px;
+    }
+    .dept-menu-add:hover { background: #eef2ff; }
+    .dept-hint { font-size: 11px; color: #9ca3af; margin-top: -8px; margin-bottom: 12px; padding-left: 4px; }
 </style>
 </head>
 <body class="min-h-screen bg-white flex">
@@ -125,12 +159,12 @@
                 </p>
             </div>
 
-            <!-- 3. ENT 301 SIGNUP (Fixed Names) -->
+            <!-- 3. ENT 301 SIGNUP -->
             <div id="entFormStep" class="form-step">
                 <button onclick="showStep('roleSelectStep')" class="text-gray-400 hover:text-gray-700 mb-4 text-sm font-medium"><i class="fa-solid fa-arrow-left mr-1"></i> Back</button>
                 <h2 class="text-2xl font-bold text-gray-900 mb-6">Student Details</h2>
                 
-                <form id="entForm" class="space-y-3">
+                <form id="entForm" class="space-y-3" autocomplete="off">
                     <div class="grid grid-cols-2 gap-3">
                         <div class="input-group mb-0">
                             <i class="fa-regular fa-user"></i>
@@ -181,10 +215,16 @@
                         </div>
                     </div>
                     
-                    <div class="input-group">
-                        <i class="fa-solid fa-book"></i>
-                        <input type="text" id="entDept" required placeholder="Department">
+                    <!-- Department combobox: tap to see list of registered departments, or type a new one -->
+                    <div class="dept-combobox">
+                        <div class="input-group mb-0">
+                            <i class="fa-solid fa-book"></i>
+                            <input type="text" id="entDept" required placeholder="Department (tap to pick or type)" autocomplete="off">
+                        </div>
+                        <div id="entDeptMenu" class="dept-menu hidden"></div>
                     </div>
+                    <div class="dept-hint">Tap to see departments already used, or type a new one.</div>
+
                     <div class="input-group">
                         <i class="fa-regular fa-envelope"></i>
                         <input type="email" id="entEmail" required placeholder="Email address (Gmail)">
@@ -204,12 +244,12 @@
                 </form>
             </div>
 
-            <!-- 4. NORMAL CUSTOMER SIGNUP (Fixed Names) -->
+            <!-- 4. NORMAL CUSTOMER SIGNUP -->
             <div id="customerFormStep" class="form-step">
                 <button onclick="showStep('roleSelectStep')" class="text-gray-400 hover:text-gray-700 mb-4 text-sm font-medium"><i class="fa-solid fa-arrow-left mr-1"></i> Back</button>
                 <h2 class="text-2xl font-bold text-gray-900 mb-6">Customer Details</h2>
                 
-                <form id="customerForm" class="space-y-3">
+                <form id="customerForm" class="space-y-3" autocomplete="off">
                     <div class="grid grid-cols-2 gap-3">
                         <div class="input-group mb-0">
                             <i class="fa-regular fa-user"></i>
@@ -291,6 +331,7 @@
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
 
         function showStep(stepId) {
+            closeDeptMenu();
             document.querySelectorAll('.form-step').forEach(step => step.classList.remove('active'));
             document.getElementById(stepId).classList.add('active');
             hideMessage();
@@ -309,6 +350,90 @@
             document.getElementById('messageBox').classList.add('hidden');
         }
 
+        // ================= DEPARTMENT COMBOBOX =================
+        const entDeptInput = document.getElementById('entDept');
+        const entDeptMenu = document.getElementById('entDeptMenu');
+        let deptList = [];
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        async function loadDepartments() {
+            try {
+                const { data, error } = await supabaseClient.rpc('get_departments');
+                if (error) { console.warn('get_departments failed:', error.message); return; }
+                deptList = (data || [])
+                    .map(d => (d.department || '').trim())
+                    .filter(Boolean);
+                deptList.sort((a, b) => a.localeCompare(b));
+                if (!entDeptMenu.classList.contains('hidden')) renderDeptMenu();
+            } catch (e) {
+                console.warn('loadDepartments error', e);
+            }
+        }
+
+        function renderDeptMenu() {
+            const q = (entDeptInput.value || '').toLowerCase().trim();
+            const matches = deptList.filter(d => !q || d.toLowerCase().includes(q));
+            const exactMatch = deptList.some(d => d.toLowerCase() === q);
+
+            let html = '';
+            if (matches.length) {
+                html += matches.map(d => `
+                    <div class="dept-menu-item" data-value="${escapeHtml(d)}"
+                        onmousedown="event.preventDefault();selectDept(this.dataset.value)">
+                        <i class="fa-solid fa-book"></i>
+                        <span>${escapeHtml(d)}</span>
+                    </div>
+                `).join('');
+            } else {
+                html += `<div class="dept-menu-empty">No matching departments</div>`;
+            }
+
+            if (q && !exactMatch) {
+                html += `
+                    <div class="dept-menu-add" onmousedown="event.preventDefault();closeDeptMenu()">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Use "${escapeHtml(entDeptInput.value.trim())}" (new department)</span>
+                    </div>
+                `;
+            }
+
+            entDeptMenu.innerHTML = html;
+        }
+
+        function openDeptMenu() {
+            renderDeptMenu();
+            entDeptMenu.classList.remove('hidden');
+        }
+
+        function closeDeptMenu() {
+            if (entDeptMenu) entDeptMenu.classList.add('hidden');
+        }
+
+        function selectDept(value) {
+            entDeptInput.value = value;
+            closeDeptMenu();
+            entDeptInput.focus();
+        }
+
+        if (entDeptInput) {
+            entDeptInput.addEventListener('focus', openDeptMenu);
+            entDeptInput.addEventListener('click', openDeptMenu);
+            entDeptInput.addEventListener('input', () => {
+                renderDeptMenu();
+                entDeptMenu.classList.remove('hidden');
+            });
+            entDeptInput.addEventListener('blur', () => {
+                setTimeout(closeDeptMenu, 150);
+            });
+            entDeptInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { closeDeptMenu(); entDeptInput.blur(); }
+            });
+        }
+
+        // ================= AUTH FLOWS =================
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = e.target.querySelector('button');
@@ -333,11 +458,15 @@
 
         document.getElementById('entForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            closeDeptMenu();
             const btn = e.target.querySelector('button');
             
             const pass = document.getElementById('entPassword').value;
             const confirm = document.getElementById('entConfirm').value;
             if (pass !== confirm) return showMessage("Passwords do not match!");
+
+            const deptValue = entDeptInput.value.trim();
+            if (!deptValue) return showMessage("Please enter your department.");
 
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Creating...';
             btn.disabled = true;
@@ -354,7 +483,7 @@
                         last_name: document.getElementById('entLast').value,
                         middle_name: document.getElementById('entMiddle').value,
                         faculty: document.getElementById('entFaculty').value,
-                        department: document.getElementById('entDept').value,
+                        department: deptValue,
                         group_name: document.getElementById('entGroup').value
                     }
                 }
@@ -413,6 +542,7 @@
             }
         }
         checkSession();
+        loadDepartments();
     </script>
 </body>
 </html>
