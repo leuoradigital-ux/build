@@ -8,8 +8,16 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Archivo+Black&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#111;font-family:Arial,sans-serif}button{cursor:pointer}img{width:100%;height:100%;object-fit:cover;display:block}
-#pageView{display:none;background:#fff;max-width:1000px;min-height:75vh;margin:20px auto;padding:30px}
-.page-top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e5e9f0;padding-bottom:15px}
+#pageView{display:none;background:#fff;max-width:1120px;min-height:75vh;margin:24px auto;padding:28px;border-radius:16px;box-shadow:0 10px 35px #17203312;--ink:#172033;--bg:#ffffff;--accent:#1769e8}
+#pageView .page-top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e5e9f0;padding-bottom:15px;margin-bottom:6px}
+#pageView .page-top h2{margin:0;font-size:22px;color:#172033}
+#pageView .page-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:20px}
+#pageView .product{background:#fff;border:1px solid #e5e9f0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+#pageView .product img{width:100%;height:220px;object-fit:cover;border-radius:8px;display:block;background:#e5e9f0}
+#pageView .product h3{font-size:14px;font-weight:800;color:#172033;margin:4px 0 2px}
+#pageView .product .price{font-size:13px;font-weight:800;color:#172033;margin:0 0 8px}
+#pageView .product .buy-control{margin-top:auto}
+#pageView .product .buy-control button{border-radius:8px}
 .page-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:25px}
 .modal-back{display:none;position:fixed;inset:0;background:#10182888;z-index:100;align-items:center;justify-content:center;padding:12px}
 .modal-back.show{display:flex}.modal{background:#fff;border-radius:14px;width:min(700px,100%);max-height:92vh;overflow:auto}
@@ -195,6 +203,7 @@
  .batch1 .promo,.batch3 .promo{padding:25px 6%;flex-wrap:wrap}
  .batch1 .footer{flex-direction:column}
  .page-products{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pageView .page-products{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cart-row{flex-wrap:wrap}.cart-row>div{min-width:120px}
 }
 </style>
@@ -244,7 +253,6 @@ async function loadPublicSite() {
   const slug = new URLSearchParams(window.location.search).get('id');
   if (!slug) { document.body.innerHTML = "<h1 style='text-align:center;margin-top:50px;'>Website not found</h1>"; return; }
 
-  // limit(1) instead of single() — avoids crash on duplicate subdomains
   const { data: rows, error } = await supabaseClient
     .from('websites').select('site_data, site_name')
     .eq('subdomain', slug).eq('is_published', true).limit(1);
@@ -270,7 +278,6 @@ async function loadPublicSite() {
   data.ink = data.ink || '#25251f';
   data.accent = data.accent || '#9c8060';
 
-  // Normalize categories + story (added in the editor)
   data.categories = data.categories || {};
   data.categories.eyebrow = data.categories.eyebrow || 'EXPLORE THE STORE';
   data.categories.heading = data.categories.heading || 'Shop by category.';
@@ -456,6 +463,12 @@ function navigate(id) {
 function sectionPageHTML(s) {
   return `<h2>${safe(s.name)}</h2><div class="page-products">${s.products.map(p => productHTML(p, s.id)).join('')}</div>`;
 }
+function viewAll(id, e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  const s = data.sections.find(x => x.id === id);
+  if (!s) return;
+  showPage(s.name, `<div class="page-products">${s.products.map(p => productHTML(p, s.id)).join('')}</div>`);
+}
 function showPage(name, html) {
   $('store').style.display = 'none';
   $('pageView').style.display = 'block';
@@ -514,7 +527,7 @@ function renderBatch1(layoutClass) {
     const products = s.products.slice(0, count);
     const eyebrows = ['SHOP THE COLLECTION','JUST ARRIVED','THE DAILY EDIT'];
     return `<section class="section shop-section shop-v${variantFor(idx)}" id="${safe(s.id)}" style="background:${s.bg || d.bg}">
-      <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}">SHOP ALL →</a></div>
+      <div class="shop-heading"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name)}</h2></div><a href="#" onclick="viewAll('${safe(s.id)}',event)">SHOP ALL →</a></div>
       <div class="products" style="grid-template-columns:repeat(${s.columns||4},minmax(0,1fr))">${products.map(p => pHTML(p, s.id)).join('')}</div>
     </section>`;
   }
@@ -538,9 +551,9 @@ function renderBatch1(layoutClass) {
     ${isFull ? '' : heroVisual}
   </section>`;
 
-  // Categories — from data.categories with product-image fallbacks
+  // Categories — tile image falls back to first product of section 0/1/2
   const dc = d.categories;
-  const fallbackTiles = (d.sections[0]?.products.slice(0,3).map(p=>p.img)) || [];
+  const fallbackTiles = [0,1,2].map(i => d.sections[i]?.products?.[0]?.img || d.sections[0]?.products?.[0]?.img || heroImg);
   const categories = `<section class="section" style="background:${dc.bg || d.bg}">
     <span class="eyebrow" style="color:${d.accent}">${safe(dc.eyebrow)}</span>
     <h2 style="font-family:'Playfair Display',serif;color:${d.ink}">${safe(dc.heading)}</h2>
@@ -549,7 +562,6 @@ function renderBatch1(layoutClass) {
     </div>
   </section>`;
 
-  // Story — from data.story with fallbacks
   const ds = d.story;
   const storyImg = ds.img || (d.sections[1]?.products[0]?.img) || heroImg;
   const story = `<section class="section story" style="background:${ds.bg || d.bg}">
@@ -598,7 +610,7 @@ function renderBatch2(layoutClass) {
     const products = s.products.slice(0, count);
     const eyebrows = ['SHOP THE BEST','LATEST DROP','THE EVERYDAY EDIT'];
     return `<section class="shop shop-${idx}" id="${safe(s.id)}">
-      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name)}</h2></div><a href="#${safe(s.id)}">VIEW ALL ↗</a></div>
+      <div class="shophead"><div><span class="eyebrow">${eyebrows[idx]||'SHOP'} / 0${idx+1}</span><h2>${safe(s.name)}</h2></div><a href="#" onclick="viewAll('${safe(s.id)}',event)">VIEW ALL ↗</a></div>
       <div class="cards">${products.map(p => pHTML(p, s.id, idx)).join('')}</div>
     </section>`;
   }
@@ -656,7 +668,7 @@ function renderBatch3(layoutClass) {
     const products = s.products.slice(0, count);
     const eyebrows = ['BEST SELLERS','NEW ARRIVALS','SHOP THE EDIT'];
     return `<section class="products products-${idx}" id="${safe(s.id)}">
-      <div class="sectiontop"><div><span class="kicker">COLLECTION 0${idx+1} / ${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name)}</h2></div><span>VIEW ALL ↗</span></div>
+      <div class="sectiontop"><div><span class="kicker">COLLECTION 0${idx+1} / ${eyebrows[idx]||'SHOP'}</span><h2>${safe(s.name)}</h2></div><a href="#" onclick="viewAll('${safe(s.id)}',event)" style="color:inherit;text-decoration:none">VIEW ALL ↗</a></div>
       <div class="grid">${products.map(p => pHTML(p, s.id, idx)).join('')}</div>
     </section>`;
   }
