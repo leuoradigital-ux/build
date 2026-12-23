@@ -14,7 +14,6 @@
 </head>
 <body class="min-h-screen text-gray-800">
 
-  <!-- Header -->
   <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3 flex-wrap">
       <div class="flex items-center gap-3">
@@ -39,49 +38,63 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- Stats -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg"><i class="fa-solid fa-users"></i></div>
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base"><i class="fa-solid fa-users"></i></div>
         <div>
-          <p class="text-xs font-bold uppercase text-gray-500">Total Registered</p>
+          <p class="text-[10px] font-bold uppercase text-gray-500">Total</p>
           <h3 class="text-2xl font-bold text-gray-900" id="statTotal">0</h3>
         </div>
       </div>
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base"><i class="fa-solid fa-graduation-cap"></i></div>
         <div>
-          <p class="text-xs font-bold uppercase text-gray-500">ENT 301 Students</p>
+          <p class="text-[10px] font-bold uppercase text-gray-500">Students</p>
           <h3 class="text-2xl font-bold text-gray-900" id="statStudents">0</h3>
         </div>
       </div>
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg"><i class="fa-solid fa-briefcase"></i></div>
+        <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-base"><i class="fa-solid fa-briefcase"></i></div>
         <div>
-          <p class="text-xs font-bold uppercase text-gray-500">Customers</p>
+          <p class="text-[10px] font-bold uppercase text-gray-500">Customers</p>
           <h3 class="text-2xl font-bold text-gray-900" id="statCustomers">0</h3>
         </div>
       </div>
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg"><i class="fa-solid fa-layer-group"></i></div>
+        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base"><i class="fa-solid fa-layer-group"></i></div>
         <div>
-          <p class="text-xs font-bold uppercase text-gray-500">Groups Active</p>
+          <p class="text-[10px] font-bold uppercase text-gray-500">Groups</p>
           <h3 class="text-2xl font-bold text-gray-900" id="statGroups">0</h3>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm p-5 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base"><i class="fa-solid fa-circle-check"></i></div>
+        <div>
+          <p class="text-[10px] font-bold uppercase text-emerald-700">Paid Groups</p>
+          <h3 class="text-2xl font-bold text-emerald-900" id="statPaidGroups">0</h3>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-amber-100 shadow-sm p-5 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base"><i class="fa-solid fa-clock"></i></div>
+        <div>
+          <p class="text-[10px] font-bold uppercase text-amber-700">Unpaid Groups</p>
+          <h3 class="text-2xl font-bold text-amber-900" id="statUnpaidGroups">0</h3>
         </div>
       </div>
     </div>
 
-    <!-- Group summary chips -->
+    <!-- Group breakdown chips with Paid/Unpaid -->
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <div class="flex items-center justify-between mb-3">
         <h2 class="font-bold text-gray-900">Group breakdown</h2>
-        <span class="text-xs text-gray-500">all registered</span>
+        <span class="text-xs text-gray-500" id="groupPaidSummary"></span>
       </div>
       <div id="groupChips" class="flex flex-wrap gap-2"></div>
     </div>
 
     <!-- Filters -->
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
         <div class="lg:col-span-2">
           <label class="block text-xs font-bold text-gray-500 mb-1">Search</label>
           <div class="relative">
@@ -108,11 +121,11 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-bold text-gray-500 mb-1">Role</label>
-          <select id="filterRole" onchange="render()" class="w-full p-2.5 border border-gray-200 rounded-lg text-sm">
-            <option value="">All Roles</option>
-            <option value="ENT 301 Student">ENT 301 Student</option>
-            <option value="Normal Customer">Normal Customer</option>
+          <label class="block text-xs font-bold text-gray-500 mb-1">Payment</label>
+          <select id="filterPayment" onchange="render()" class="w-full p-2.5 border border-gray-200 rounded-lg text-sm">
+            <option value="">All</option>
+            <option value="paid">Paid groups only</option>
+            <option value="unpaid">Unpaid groups only</option>
           </select>
         </div>
       </div>
@@ -133,6 +146,7 @@
               <th class="text-left p-3">Faculty</th>
               <th class="text-left p-3">Department</th>
               <th class="text-left p-3">Group</th>
+              <th class="text-left p-3">Payment</th>
               <th class="text-left p-3">Role</th>
               <th class="text-left p-3">Joined</th>
             </tr>
@@ -151,7 +165,7 @@
     </div>
 
     <p class="text-xs text-gray-400 text-center">
-      This page is public and read-only. It shows only name, faculty, department, group, role and join date — no emails or passwords.
+      Public read-only monitor. Shows name, faculty, department, group, role, join date and whether each <b>group</b> has paid — no amounts, references or emails.
     </p>
   </main>
 
@@ -175,7 +189,10 @@ async function loadRegistry(manual) {
   try {
     const { data, error } = await supabaseClient.rpc('get_public_registry');
     if (error) throw error;
-    allRows = Array.isArray(data) ? data : [];
+    allRows = (Array.isArray(data) ? data : []).map(r => ({
+      ...r,
+      group_paid: r.group_paid === true
+    }));
     buildFilters();
     computeStats();
     render();
@@ -218,31 +235,55 @@ function computeStats() {
   const total = allRows.length;
   const students = allRows.filter(r => (r.role || '').includes('Student')).length;
   const customers = allRows.filter(r => (r.role || '').includes('Customer')).length;
-  const groups = [...new Set(allRows.map(r => r.group_name).filter(Boolean))];
+
+  // Build per-group paid map
+  const groupCount = {};
+  const groupPaid = {};
+  allRows.forEach(r => {
+    const g = (r.group_name || '').trim() || 'Unassigned';
+    groupCount[g] = (groupCount[g] || 0) + 1;
+    if (!(g in groupPaid)) groupPaid[g] = false;
+    if (r.group_paid) groupPaid[g] = true;
+  });
+
+  const groups = Object.keys(groupCount);
+  const paidGroups = groups.filter(g => groupPaid[g]);
+  const unpaidGroups = groups.filter(g => !groupPaid[g]);
 
   $('statTotal').textContent = total;
   $('statStudents').textContent = students;
   $('statCustomers').textContent = customers;
   $('statGroups').textContent = groups.length;
+  $('statPaidGroups').textContent = paidGroups.length;
+  $('statUnpaidGroups').textContent = unpaidGroups.length;
 
-  const counts = {};
-  allRows.forEach(r => {
-    const g = (r.group_name || '').trim() || 'Unassigned';
-    counts[g] = (counts[g] || 0) + 1;
-  });
+  $('groupPaidSummary').textContent = `${paidGroups.length} of ${groups.length} groups paid`;
 
-  const sorted = Object.keys(counts).sort((a, b) => {
+  const sorted = groups.sort((a, b) => {
     if (a === 'Unassigned') return 1;
     if (b === 'Unassigned') return -1;
     return (parseInt(a.replace(/\D/g,'')) || 0) - (parseInt(b.replace(/\D/g,'')) || 0);
   });
 
   $('groupChips').innerHTML = sorted.length
-    ? sorted.map(g => `
-        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold ${g === 'Unassigned' ? 'bg-gray-100 text-gray-600' : 'bg-indigo-50 text-indigo-700 border border-indigo-100'}">
-          ${esc(g)} <span class="bg-white px-2 py-0.5 rounded-full text-gray-900">${counts[g]}</span>
-        </span>
-      `).join('')
+    ? sorted.map(g => {
+        const paid = groupPaid[g];
+        if (g === 'Unassigned') {
+          return `<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-gray-100 text-gray-600">
+            ${esc(g)} <span class="bg-white px-2 py-0.5 rounded-full text-gray-900">${groupCount[g]}</span>
+          </span>`;
+        }
+        return `<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold ${
+          paid
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-amber-50 text-amber-700 border border-amber-200'
+        }">
+          <i class="fa-solid ${paid ? 'fa-circle-check' : 'fa-clock'}"></i>
+          ${esc(g)}
+          <span class="bg-white px-2 py-0.5 rounded-full text-gray-900">${groupCount[g]}</span>
+          <span class="${paid ? 'text-emerald-700' : 'text-amber-700'}">${paid ? 'Paid' : 'Unpaid'}</span>
+        </span>`;
+      }).join('')
     : '<span class="text-sm text-gray-400">No group data yet.</span>';
 }
 
@@ -251,13 +292,16 @@ function getFiltered() {
   const fFac = $('filterFaculty').value;
   const fDept = $('filterDepartment').value;
   const fGrp = $('filterGroup').value;
-  const fRole = $('filterRole').value;
+  const fRole = $('filterRole')?.value || '';
+  const fPay = $('filterPayment').value;
 
   return allRows.filter(r => {
     if (fFac && r.faculty !== fFac) return false;
     if (fDept && r.department !== fDept) return false;
     if (fGrp && r.group_name !== fGrp) return false;
     if (fRole && r.role !== fRole) return false;
+    if (fPay === 'paid' && !r.group_paid) return false;
+    if (fPay === 'unpaid' && r.group_paid) return false;
     if (q) {
       const hay = [r.full_name, r.faculty, r.department, r.group_name, r.role].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -288,12 +332,17 @@ function render() {
         ? 'bg-purple-100 text-purple-700'
         : 'bg-gray-100 text-gray-600';
 
+    const payBadge = r.group_paid
+      ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check"></i> Paid</span>`
+      : `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded bg-amber-100 text-amber-700"><i class="fa-solid fa-clock"></i> Unpaid</span>`;
+
     return `<tr class="hover:bg-gray-50">
       <td class="p-3 text-gray-400 text-xs">${i + 1}</td>
       <td class="p-3 font-semibold text-gray-900">${esc(name)}</td>
       <td class="p-3 text-gray-600">${esc(r.faculty || '—')}</td>
       <td class="p-3 text-gray-600">${esc(r.department || '—')}</td>
       <td class="p-3 text-gray-600">${esc(r.group_name || '—')}</td>
+      <td class="p-3">${payBadge}</td>
       <td class="p-3"><span class="text-[11px] font-bold px-2 py-1 rounded ${roleClass}">${esc(roleLabel)}</span></td>
       <td class="p-3 text-gray-500 whitespace-nowrap">${joined}</td>
     </tr>`;
@@ -302,10 +351,11 @@ function render() {
 
 function exportCSV() {
   const rows = getFiltered();
-  const header = ['Full Name','Faculty','Department','Group','Role','Joined'];
+  const header = ['Full Name','Faculty','Department','Group','Payment','Role','Joined'];
   const lines = rows.map(r => {
     const joined = r.created_at ? new Date(r.created_at).toISOString() : '';
-    return [r.full_name, r.faculty, r.department, r.group_name, r.role, joined]
+    const pay = r.group_paid ? 'Paid' : 'Unpaid';
+    return [r.full_name, r.faculty, r.department, r.group_name, pay, r.role, joined]
       .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
   });
   const csv = [header.join(','), ...lines].join('\n');
@@ -320,7 +370,6 @@ function exportCSV() {
   URL.revokeObjectURL(url);
 }
 
-// initial load + auto-refresh every 30s
 loadRegistry(false);
 autoTimer = setInterval(() => {
   if (!document.hidden) loadRegistry(false);
